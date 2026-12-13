@@ -1,33 +1,31 @@
-// Récupération des VIE / VIA Business France, exécutée dans un onglet ouvert sur
-// https://mon-vie-via.businessfrance.fr/offres/recherche (le site refuse les serveurs de GitHub).
-// Avant de l'exécuter, remplacer :
-//   __CONNUS__   par la liste JSON des ids déjà présents dans vie/vie.json (ex. [249156, 249160])
-//   __MAXDESC__  par la longueur de description gardée (800)
-//   __DEBUT__ / __NOMBRE__ par la tranche de nouvelles offres à renvoyer (0 / 40), pour garder une réponse courte
-// Renvoie un petit JSON : total du site, ids pertinents encore en ligne, nombre de nouvelles, et la tranche demandée.
-(async () => {
-  const CONNUS = new Set(__CONNUS__), MAXDESC = __MAXDESC__, DEBUT = __DEBUT__, NOMBRE = __NOMBRE__;
+// Récupération des VIE / VIA Business France — à exécuter (javascript_tool) dans un onglet Chrome
+// ouvert sur https://mon-vie-via.businessfrance.fr/offres/recherche : le site refuse les serveurs de GitHub.
+// Le script construit l'instantané complet (offres data / IA / informatique / cyber / aéro, description incluse),
+// le met dans une zone de texte sélectionnée en haut de la page et renvoie un court résumé.
+// Étapes suivantes (voir vie/LISEZMOI.md) : Ctrl+C, puis coller dans l'éditeur GitHub de vie/vie.json et valider.
+await (async () => {
   const RX = /(data|donn[ée]e|machine learning|\bia\b|\bai\b|intelligence artificielle|python|cyber|s[ée]curit[ée] (informatique|des syst)|scientist|analyst|analyste|business intelligence|\bbi\b|informatique|\bit\b|software|logiciel|d[ée]velopp|developer|digital|num[ée]rique|a[ée]ro|spatial|space|automation|automatisation|robot)/i;
-  const corps = skip => ({ limit: 100, skip, query: null, activitySectorId: [], missionsTypesIds: [], missionsDurations: [],
+  const corps = s => ({ limit: 100, skip: s, query: null, activitySectorId: [], missionsTypesIds: [], missionsDurations: [],
     gerographicZones: [], countriesIds: [], studiesLevelId: [], companiesSizes: [], specializationsIds: [], entreprisesIds: [0], missionStartDate: null });
   const clean = t => String(t || '').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-  let skip = 0, total = null; const ids = [], nouvelles = [];
+  let skip = 0, total = null; const offres = {};
   while (total === null || skip < total) {
     const r = await fetch('https://api-mon-vie-via.businessfrance.fr/api/Offers/search',
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps(skip)) });
-    if (!r.ok) return JSON.stringify({ erreur: 'HTTP ' + r.status, skip });
-    const p = await r.json(); total = p.count || 0; const items = p.result || [];
-    if (!items.length) break; skip += items.length;
-    for (const j of items) {
+    if (!r.ok) return 'ERREUR HTTP ' + r.status;
+    const p = await r.json(); total = p.count || 0; const it = p.result || []; if (!it.length) break; skip += it.length;
+    for (const j of it) {
       if (!RX.test(j.missionTitle || '')) continue;
-      ids.push(j.id);
-      if (CONNUS.has(j.id)) continue;
-      const desc = [clean(j.missionDescription), clean(j.missionProfile)].filter(Boolean).join('\n\n');
-      nouvelles.push({ id: j.id, titre: j.missionTitle, entreprise: j.organizationName, ville: j.cityNameEn || j.cityName,
+      offres[j.id] = { id: j.id, titre: j.missionTitle, entreprise: j.organizationName, ville: j.cityNameEn || j.cityName,
         pays: j.countryNameEn || j.countryName, type: j.missionType, duree_mois: j.missionDuration,
         debut: (j.missionStartDate || '').slice(0, 10), publiee: (j.startBroadcastDate || '').slice(0, 10),
-        indemnite: j.indemnite || null, teletravail: !!j.teleworkingAvailable, description: desc.slice(0, MAXDESC) });
+        indemnite: j.indemnite || null, teletravail: !!j.teleworkingAvailable,
+        description: [clean(j.missionDescription), clean(j.missionProfile)].filter(Boolean).join('\n\n').slice(0, 2500) };
     }
   }
-  return JSON.stringify({ total, ids, nb_nouvelles: nouvelles.length, nouvelles: nouvelles.slice(DEBUT, DEBUT + NOMBRE) });
+  const data = JSON.stringify({ maj: new Date().toISOString(), total_site: total, ids_en_ligne: Object.keys(offres).map(Number), offres });
+  const ta = document.createElement('textarea');
+  ta.id = 'vie-export'; ta.style.cssText = 'position:fixed;top:0;left:0;width:320px;height:90px;z-index:99999';
+  ta.value = data; document.body.appendChild(ta); ta.focus(); ta.select();
+  return `OK ${Object.keys(offres).length} offres, ${data.length} caractères, sélection ${ta.selectionEnd - ta.selectionStart}`;
 })()

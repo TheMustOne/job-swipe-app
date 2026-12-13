@@ -247,6 +247,41 @@ VIE_ENTETES = [
 CONTINENTS = {}  # rempli depuis la config (pays → continent / poids)
 
 
+VIE_FICHIER = RACINE / "vie" / "vie.json"
+
+
+def source_vie_fichier(rapport: dict) -> list[dict]:
+    """VIE déposés par la tâche Claude (récupérés dans Chrome, car Business France bloque GitHub)."""
+    if not VIE_FICHIER.exists():
+        return []
+    try:
+        d = json.loads(VIE_FICHIER.read_text(encoding="utf-8"))
+    except Exception as ex:
+        rapport["erreurs"].append(f"vie.json illisible : {ex}")
+        return []
+    en_ligne = set(d.get("ids_en_ligne", []))
+    offres = []
+    for j in d.get("offres", {}).values():
+        if en_ligne and j["id"] not in en_ligne:
+            continue
+        pays = j.get("pays", "")
+        info = CONTINENTS.get(pays.lower(), {})
+        url = f"https://mon-vie-via.businessfrance.fr/offres/{j['id']}"
+        offres.append({
+            "titre": j.get("titre", ""), "entreprise": j.get("entreprise", ""),
+            "lieu": ", ".join(x for x in (j.get("ville", ""), pays) if x), "pays": pays,
+            "continent": info.get("continent", ""), "poids_zone": info.get("poids", 2), "domaine": "vie",
+            "date": j.get("publiee", ""), "url": url, "url_annonce": url, "type": j.get("type", "VIE"),
+            "teletravail": bool(j.get("teletravail")),
+            "salaire": f"{j['indemnite']} € / mois (indemnité)" if j.get("indemnite") else "",
+            "duree_mois": j.get("duree_mois"), "description": j.get("description", ""),
+            "source": "businessfrance", "contrat_force": "vie", "garder": True,
+        })
+    rapport["par_source"]["businessfrance"] = len(offres)
+    rapport["vie_maj"] = d.get("maj", "")
+    return offres
+
+
 def source_vie(cfg: dict, rapport: dict) -> list[dict]:
     """Toutes les offres VIE/VIA de Business France, filtrées sur les mots-clés du profil."""
     mots = [m.lower() for m in cfg.get("vie_mots", [])]
@@ -414,7 +449,11 @@ def main() -> int:
         CONTINENTS[z["lieu"].lower()] = {"continent": z["continent"], "poids": z.get("poids", 1)}
     # Descriptions LinkedIn manquantes d'abord : LinkedIn limite vite, mieux vaut passer avant les recherches.
     rattraper_linkedin(existant, rapport)
-    brutes = source_vie(cfg, rapport) + source_ats(cfg, rapport) + source_jobspy(cfg, premier_run, rapport)
+    vie = source_vie(cfg, rapport) or source_vie_fichier(rapport)
+    for j in existant.values():
+        if "businessfrance" in j.get("sources", []):
+            j["garder"] = False  # redevient vrai si l'offre est toujours en ligne
+    brutes = vie + source_ats(cfg, rapport) + source_jobspy(cfg, premier_run, rapport)
     rapport["brutes"] = len(brutes)
 
     exclus = [p.lower() for p in cfg.get("exclure_pays", [])]
@@ -433,6 +472,8 @@ def main() -> int:
         o["id"] = ident(o["titre"], o["entreprise"], o["pays"])
         if o["id"] in existant:
             ancien = existant[o["id"]]
+            if o.get("garder"):
+                ancien["garder"] = True
             sources = set(ancien.get("sources", [])) | {o["source"]}
             ancien["sources"] = sorted(sources)
             if len(o["description"]) > len(ancien.get("description", "")):
@@ -450,7 +491,7 @@ def main() -> int:
         j["exp_ans"], j["exp_texte"] = experience(j["description"])
 
     limite = (MAINTENANT - timedelta(days=reg["jours_conserves"])).strftime("%Y-%m-%d")
-    garde = [j for j in existant.values() if j.get("vu_le", aujourd_hui) >= limite]
+    garde = [j for j in existant.values() if j.get("vu_le", aujourd_hui) >= limite or j.get("garder")]
     garde.sort(key=lambda j: (j.get("vu_le", ""), j.get("poids_zone", 1)), reverse=True)
 
     with JOBS.open("w", encoding="utf-8") as f:

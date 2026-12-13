@@ -1,0 +1,44 @@
+name: Publication de l'appli
+
+on:
+  workflow_run:
+    workflows: ["Robot à offres"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["pwa/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publication:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Offres du jour (branche donnees)
+        run: git fetch --depth 1 origin donnees && git checkout FETCH_HEAD -- data
+      - name: Assemblage (appli + offres)
+        run: |
+          mkdir -p _site
+          cp -r pwa/* _site/
+          cp data/app/cards.json _site/
+          cp -r data/app/desc _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

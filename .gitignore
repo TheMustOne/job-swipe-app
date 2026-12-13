@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/
+app/cards.json
+app/desc/
+pwa/cards.json
+pwa/desc/

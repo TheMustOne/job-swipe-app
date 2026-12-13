@@ -1,0 +1,109 @@
+# Recherches du robot à offres — modifiable à tout moment.
+# Poids de zone : 3 = très attiré, 2 = moyen, 1 = faible (servent de départ à l'algo de l'app).
+
+reglages:
+  heures_max: 26            # offres publiées depuis moins de N heures (passage quotidien)
+  heures_max_premier_run: 168
+  resultats_par_recherche: 20
+  resultats_linkedin: 15
+  pause_linkedin_s: 8
+  jours_conserves: 10       # durée de vie d'une offre dans le flux
+  description_max: 3000     # caractères gardés par offre
+
+# Requêtes combinées par domaine (syntaxe OR acceptée par Indeed et LinkedIn).
+domaines:
+  ia:
+    priorite: 3
+    en: '"machine learning" OR "AI engineer" OR "deep learning" OR "computer vision" OR "LLM" OR "MLOps"'
+    fr: '"ingénieur IA" OR "machine learning" OR "intelligence artificielle" OR "deep learning"'
+    es: '"ingeniero de IA" OR "machine learning" OR "inteligencia artificial" OR "aprendizaje automático"'
+  data:
+    priorite: 3
+    en: '"data scientist" OR "data engineer" OR "data analyst" OR "BI analyst"'
+    fr: '"data scientist" OR "data engineer" OR "data analyst" OR "ingénieur data"'
+    es: '"científico de datos" OR "ingeniero de datos" OR "analista de datos" OR "data scientist"'
+  cyber:
+    priorite: 1
+    en: '"SOC analyst" OR "cybersecurity analyst" OR "threat detection"'
+    fr: '"analyste SOC" OR "cybersécurité" OR "analyste cyber"'
+    es: '"analista SOC" OR "ciberseguridad"'
+
+# Recherche dédiée aux stages (filtre « internship » d'Indeed et LinkedIn), passée en premier.
+stage:
+  en: '"data" OR "machine learning" OR "AI" OR "artificial intelligence" OR "data science"'
+  fr: '"data" OR "machine learning" OR "IA" OR "intelligence artificielle"'
+  es: '"datos" OR "data" OR "machine learning" OR "inteligencia artificial"'
+
+# VIE / VIA Business France : toutes les offres sont lues, seules celles qui contiennent un de ces mots sont gardées.
+vie_mots: [data, donnée, "machine learning", "intelligence artificielle", " ia ", " ai ", "deep learning", python, analyst, analyste, scientist, cyber, sécurité informatique, "business intelligence", " bi ", digital, numérique, informatique, "it ", software, logiciel, ingénieur, engineer, aéronautique, spatial, aerospace]
+
+# Titres écartés d'office (trop seniors).
+exclure_titres: [senior, sr., lead, principal, staff, director, directeur, head of, manager, vp, chief, "10+ years"]
+
+# Pays exclus.
+exclure_pays: [India, Israel]
+
+# lieu = texte de recherche ; indeed = nom de pays JobSpy (vide = pas d'Indeed/Glassdoor) ; langue = requêtes utilisées
+zones:
+  - {lieu: Mexico, indeed: Mexico, continent: Amériques, poids: 3, langue: [es, en]}
+  - {lieu: Canada, indeed: Canada, continent: Amériques, poids: 3, langue: [en, fr]}
+  - {lieu: Brazil, indeed: Brazil, continent: Amériques, poids: 3, langue: [en]}
+  - {lieu: Argentina, indeed: Argentina, continent: Amériques, poids: 3, langue: [es]}
+  - {lieu: Chile, indeed: Chile, continent: Amériques, poids: 3, langue: [es]}
+  - {lieu: Colombia, indeed: Colombia, continent: Amériques, poids: 3, langue: [es]}
+  - {lieu: Peru, indeed: Peru, continent: Amériques, poids: 3, langue: [es]}
+  - {lieu: Costa Rica, indeed: Costa Rica, continent: Amériques, poids: 3, langue: [es, en]}
+  - {lieu: Uruguay, indeed: Uruguay, continent: Amériques, poids: 3, langue: [es]}
+  - {lieu: United States, indeed: USA, continent: Amériques, poids: 2, langue: [en]}
+  - {lieu: Japan, indeed: Japan, continent: Asie, poids: 3, langue: [en]}
+  - {lieu: South Korea, indeed: South Korea, continent: Asie, poids: 3, langue: [en]}
+  - {lieu: China, indeed: China, continent: Asie, poids: 3, langue: [en]}
+  - {lieu: Hong Kong, indeed: Hong Kong, continent: Asie, poids: 3, langue: [en]}
+  - {lieu: Singapore, indeed: Singapore, continent: Asie, poids: 3, langue: [en]}
+  - {lieu: Taiwan, indeed: Taiwan, continent: Asie, poids: 3, langue: [en]}
+  - {lieu: Vietnam, indeed: Vietnam, continent: Asie, poids: 2, langue: [en]}
+  - {lieu: Thailand, indeed: Thailand, continent: Asie, poids: 2, langue: [en]}
+  - {lieu: Malaysia, indeed: Malaysia, continent: Asie, poids: 2, langue: [en]}
+  - {lieu: Australia, indeed: Australia, continent: Océanie, poids: 3, langue: [en]}
+  - {lieu: New Zealand, indeed: New Zealand, continent: Océanie, poids: 3, langue: [en]}
+  - {lieu: Spain, indeed: Spain, continent: Europe, poids: 3, langue: [es, en]}
+  - {lieu: Portugal, indeed: Portugal, continent: Europe, poids: 3, langue: [en]}
+  - {lieu: Italy, indeed: Italy, continent: Europe, poids: 3, langue: [en]}
+  - {lieu: United Kingdom, indeed: UK, continent: Europe, poids: 3, langue: [en]}
+  - {lieu: Switzerland, indeed: Switzerland, continent: Europe, poids: 3, langue: [en, fr]}
+  - {lieu: Germany, indeed: Germany, continent: Europe, poids: 2, langue: [en]}
+  - {lieu: Netherlands, indeed: Netherlands, continent: Europe, poids: 2, langue: [en]}
+  - {lieu: Belgium, indeed: Belgium, continent: Europe, poids: 2, langue: [en, fr]}
+  - {lieu: Luxembourg, indeed: Luxembourg, continent: Europe, poids: 2, langue: [en, fr]}
+  - {lieu: Ireland, indeed: Ireland, continent: Europe, poids: 2, langue: [en]}
+  - {lieu: Sweden, indeed: Sweden, continent: Europe, poids: 2, langue: [en]}
+  - {lieu: France, indeed: France, continent: Europe, poids: 2, langue: [fr]}
+  - {lieu: South Africa, indeed: South Africa, continent: Afrique, poids: 2, langue: [en]}
+  - {lieu: Morocco, indeed: Morocco, continent: Afrique, poids: 1, langue: [fr]}
+  - {lieu: United Arab Emirates, indeed: United Arab Emirates, continent: Moyen-Orient, poids: 1, langue: [en]}
+
+# Pages carrières à surveiller (API publiques des logiciels de recrutement).
+# Format : {nom: Entreprise, ats: greenhouse|lever|ashby, id: identifiant-du-board}
+# Seuls les postes IA / data / cyber sont gardés. Un identifiant faux apparaît dans data/rapport.json → on le corrige ou on le retire.
+entreprises:
+  # Startups IA
+  - {nom: Anthropic, ats: greenhouse, id: anthropic}
+  - {nom: OpenAI, ats: ashby, id: openai}
+  - {nom: Cohere, ats: ashby, id: cohere}
+  - {nom: Perplexity, ats: ashby, id: perplexity}
+  - {nom: ElevenLabs, ats: ashby, id: elevenlabs}
+  - {nom: Scale AI, ats: greenhouse, id: scaleai}
+  - {nom: Helsing, ats: greenhouse, id: helsing}
+  - {nom: Synthesia, ats: ashby, id: synthesia}
+  - {nom: Photoroom, ats: ashby, id: photoroom}
+  - {nom: Runway, ats: ashby, id: runway}
+  # Tech / data
+  - {nom: Databricks, ats: greenhouse, id: databricks}
+  - {nom: Datadog, ats: greenhouse, id: datadog}
+  - {nom: Dataiku, ats: greenhouse, id: dataiku}
+  - {nom: Stripe, ats: greenhouse, id: stripe}
+  - {nom: Cloudflare, ats: greenhouse, id: cloudflare}
+  - {nom: Airbnb, ats: greenhouse, id: airbnb}
+
+# Mots qui font garder un poste venant d'une page carrières.
+domaine_titres: [data, "machine learning", "ml ", "ai ", " ai", "artificial intelligence", "intelligence artificielle", scientist, analyst, analytics, "deep learning", "computer vision", nlp, llm, "research engineer", "applied research", mlops, security, sécurité, cyber, soc, datos, "inteligencia artificial"]

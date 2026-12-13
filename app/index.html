@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swipe offres</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE sobre, outil perso. IDEA une pile de fiches de poste qu'on trie au pouce.
+   PICTURE la carte plein écran elle-même. COLOUR encre sur papier clair, nuit profonde ; vert oui, rouge non, ambre coup de cœur.
+   TYPE Inter. LAYOUT téléphone : carte + barre d'actions + nav ; PC : carte au centre, file à droite. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0e0f11);--card:light-dark(#ffffff,#17181b);--ink:light-dark(#16171a,#ececec);--mute:light-dark(#62656b,#9a9da3);--line:light-dark(#e3e3e0,#2a2c30);--soft:light-dark(#efefec,#212327);--acc:light-dark(#1f5fd6,#7aa7ff);--ok:light-dark(#178a52,#4fd28e);--no:light-dark(#c8382e,#ff7a70);--star:light-dark(#b7791f,#f5b94a);--okbg:light-dark(#e3f4ea,#163324);--nobg:light-dark(#fbe7e5,#3a1c1a);--starbg:light-dark(#fbf0dc,#3a2c12);--accbg:light-dark(#e6eefc,#1a2744)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+<symbol id="i-stack" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 2.5h8"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-q" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.5-2.2 2-2.2 3.2M12 16.5h.01"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+</svg>
+
+<style>
+.app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;max-width:1240px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 6px}
+.top .ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--mute)}
+.top .ib:hover{background:var(--soft)}
+.tabs{flex:1;display:flex;justify-content:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs button{padding:8px 10px;border-radius:999px;color:var(--mute);font-weight:500;white-space:nowrap}
+.tabs button[aria-pressed=true]{color:var(--ink);background:var(--soft)}
+.tabs .n{font-size:11px;color:var(--mute);margin-left:3px;font-weight:400}
+.main{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.side{display:none}
+@media(max-width:430px){.tabs button{padding:7px 8px;font-size:14px}.tabs .n{font-size:10px}}
+@media(min-width:960px){.main{grid-template-columns:minmax(0,1fr) 420px;gap:20px;padding:0 16px 16px}.side{display:flex;flex-direction:column;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px}.nav{display:none!important}.view-file,.view-q{display:none!important}}
+</style>
+<div class="app" id="app">
+  <header class="top">
+    <button class="ib" id="bFilter" aria-label="Filtres"><svg class="ico"><use href="#i-filter"/></svg></button>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    <button class="ib" id="bUndo" aria-label="Annuler le dernier swipe"><svg class="ico"><use href="#i-undo"/></svg></button>
+  </header>
+
+<style>
+.feed{position:relative;display:flex;flex-direction:column;overflow:hidden;padding:0 12px}
+@media(min-width:960px){.feed{max-width:560px;width:100%;justify-self:center;padding:0}}
+.deck{position:relative;flex:1;min-height:0}
+.card{position:absolute;inset:0 0 8px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y;will-change:transform;transition:transform .28s ease,opacity .28s ease}
+.card.under{transform:scale(.965) translateY(10px);opacity:.6;pointer-events:none}
+.card.drag{transition:none}
+.scr{overflow-y:auto;overscroll-behavior:contain;padding:18px 18px 28px;flex:1}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.match{font-weight:600;font-size:12px;padding:4px 10px;border-radius:999px}
+.ct{font-size:22px;line-height:1.2;font-weight:600;margin:4px 0 6px;text-wrap:balance}
+.co{font-size:15px;color:var(--mute);margin:0}
+.lo{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:14px;margin:6px 0 12px}
+.lo .ico{width:16px;height:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.ex{font-size:15px;margin:0 0 16px}
+.go{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--accbg);color:var(--acc);font-weight:500;text-decoration:none;font-size:14px}
+.go .ico{width:16px;height:16px}
+.full{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.full h3{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.desc{font-size:14.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.hint{position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,var(--card) 65%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;font-size:12px;color:var(--mute);padding-bottom:6px}
+.stamp{position:absolute;top:22px;padding:6px 14px;border:3px solid;border-radius:10px;font-weight:600;font-size:20px;opacity:0;pointer-events:none;letter-spacing:.02em}
+.stamp.y{left:20px;color:var(--ok);transform:rotate(-12deg)}.stamp.n{right:20px;color:var(--no);transform:rotate(12deg)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;font-weight:600;margin-bottom:6px}
+.acts{display:flex;justify-content:center;align-items:center;gap:18px;padding:8px 0 10px}
+.ab{border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);transition:transform .12s}
+.ab:active{transform:scale(.92)}
+.ab.big{width:62px;height:62px}.ab.big .ico{width:28px;height:28px;stroke-width:2.4}
+.ab.sm{width:48px;height:48px}
+.ab.no{color:var(--no)}.ab.ok{color:var(--ok)}.ab.st{color:var(--star)}.ab.ni{color:var(--mute)}
+.lbls{display:flex;justify-content:center;gap:18px;font-size:11px;color:var(--mute);margin-top:-6px;padding-bottom:4px}
+.lbls span{width:62px;text-align:center}.lbls span:nth-child(2),.lbls span:nth-child(3){width:48px}
+</style>
+  <main class="main">
+    <section class="feed view-feed" id="feed" aria-label="Offres">
+      <div class="deck" id="deck"><div class="empty" id="loading"><div><b>Chargement des offres</b><span id="loadMsg">Un instant…</span></div></div></div>
+      <div class="acts">
+        <button class="ab big no" id="aNo" aria-label="On oublie"><svg class="ico"><use href="#i-x"/></svg></button>
+        <button class="ab sm ni" id="aNi" aria-label="Pas intéressé"><svg class="ico"><use href="#i-ban"/></svg></button>
+        <button class="ab sm st" id="aSt" aria-label="Coup de cœur : préparer tout de suite"><svg class="ico"><use href="#i-heart"/></svg></button>
+        <button class="ab big ok" id="aOk" aria-label="À postuler ce soir"><svg class="ico"><use href="#i-ok"/></svg></button>
+      </div>
+      <div class="lbls" aria-hidden="true"><span>Oublier</span><span>Pas pour moi</span><span>Coup de cœur</span><span>Postuler</span></div>
+    </section>
+
+<style>
+.panel{display:flex;flex-direction:column;overflow:hidden;height:100%}
+.ph{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.ph h2{font-size:18px;font-weight:600;margin:0;flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:12px;border:1px solid var(--line);font-weight:500;font-size:14px;background:var(--card)}
+.btn .ico{width:16px;height:16px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 16px 10px}
+.stat{background:var(--soft);border-radius:12px;padding:8px 10px}
+.stat small{display:block;font-size:11px;color:var(--mute)}.stat b{font-size:19px;font-weight:600}
+.flt{display:flex;gap:6px;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none}
+.flt button{font-size:13px;padding:6px 11px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.flt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.list{overflow-y:auto;flex:1;padding:0 16px 16px}
+.row{border-bottom:1px solid var(--line);padding:12px 0}
+.rh{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left}
+.rt{flex:1}.rt b{display:block;font-weight:600;font-size:14.5px}.rt span{font-size:13px;color:var(--mute)}
+.st-a_preparer{background:var(--soft);color:var(--mute)}.st-preparation{background:var(--accbg);color:var(--acc)}.st-question{background:var(--starbg);color:var(--star)}.st-prete{background:var(--okbg);color:var(--ok)}.st-envoyee{background:var(--accbg);color:var(--acc)}.st-erreur{background:var(--nobg);color:var(--no)}
+.rd{padding:10px 0 2px;display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
+.rd p{width:100%;margin:0;color:var(--mute)}
+.qa{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.qa b{display:block;font-weight:600;margin-bottom:2px}.qa small{color:var(--mute)}
+.qa textarea{width:100%;margin-top:8px;min-height:70px;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.err{color:var(--no);font-size:13px;margin-top:4px}
+.mute{color:var(--mute);font-size:14px;padding:20px 0;text-align:center}
+.view-file,.view-q{display:none;overflow:hidden}
+body[data-view=file] .view-feed,body[data-view=q] .view-feed{display:none}
+body[data-view=file] .view-file,body[data-view=q] .view-q{display:block}
+</style>
+    <section class="view-file" id="vFile" aria-label="Ma file"></section>
+    <section class="view-q" id="vQ" aria-label="Questions de Claude"></section>
+    <aside class="side" id="side" aria-label="Suivi"></aside>
+  </main>
+
+<style>
+.nav{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom));background:var(--bg)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);padding:4px 16px;position:relative}
+.nav button[aria-current=true]{color:var(--ink)}
+.badge[hidden]{display:none}.badge{position:absolute;top:0;right:10px;min-width:17px;height:17px;border-radius:9px;background:var(--no);color:#fff;font-size:10.5px;display:grid;place-items:center;padding:0 4px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.on{display:flex}
+.sh{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:86dvh;overflow-y:auto}
+@media(min-width:960px){.sheet{align-items:center}.sh{border-radius:22px}}
+.sh h2{font-size:18px;margin:0 0 4px;font-weight:600}.sh p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.sh h3{font-size:13px;color:var(--mute);font-weight:600;margin:16px 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{padding:9px 13px;border-radius:12px;border:1px solid var(--line);font-size:14px}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sh input[type=search]{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.shf{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+</style>
+  <nav class="nav" id="nav" aria-label="Navigation">
+    <button data-v="feed" aria-current="true"><svg class="ico"><use href="#i-stack"/></svg>Flux</button>
+    <button data-v="file"><svg class="ico"><use href="#i-list"/></svg>Ma file<span class="badge" id="bdFile" hidden></span></button>
+    <button data-v="q"><svg class="ico"><use href="#i-q"/></svg>Questions<span class="badge" id="bdQ" hidden></span></button>
+  </nav>
+</div>
+
+<div class="sheet" id="shFilter" role="dialog" aria-modal="true" aria-labelledby="fT"><div class="sh">
+  <h2 id="fT">Filtres</h2><p>Filtrer n'efface rien : l'algo continue d'apprendre de tes swipes.</p>
+  <input type="search" id="fQ" placeholder="Entreprise ou mot-clé, ex. Airbus, NLP" aria-label="Recherche">
+  <h3>Continent</h3><div class="opts" id="fCont"></div>
+  <h3>Domaine</h3><div class="opts" id="fDom"></div>
+  <h3>Langue de l'offre</h3><div class="opts" id="fLang"></div>
+  <h3>Autres</h3><div class="opts"><button id="fRemote" aria-pressed="false">Télétravail possible</button><button id="fNew" aria-pressed="false">Nouvelles du jour</button></div>
+  <h3>Affichage</h3><div class="opts" id="fTheme"><button data-t="">Comme le téléphone</button><button data-t="light">Clair</button><button data-t="dark">Sombre</button></div>
+  <div class="shf"><button class="btn" id="fReset">Tout effacer</button><button class="btn pri" id="fOk">Voir les offres</button></div>
+</div></div>
+
+<div class="sheet" id="shNi" role="dialog" aria-modal="true" aria-labelledby="nT"><div class="sh">
+  <h2 id="nT">Pas pour moi, à cause de…</h2><p>Tu verras moins d'offres de ce genre, sans qu'elles disparaissent.</p>
+  <div class="opts" id="niOpts">
+    <button data-r="lieu">Le lieu</button><button data-r="entreprise">L'entreprise</button><button data-r="poste">Le poste</button><button data-r="domaine">Le domaine</button><button data-r="contrat">Le type de contrat</button>
+  </div>
+  <div class="shf"><button class="btn" id="niCancel">Annuler</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => (typeof u === 'string' && (/^https:\/\//.test(u) || /^\/_blob\//.test(u))) ? u : '';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const norm = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+let toastT;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
+
+const S = { cards: [], byId: {}, seen: new Map(), w: {}, tab: 'pt', deck: [], hist: [], desc: {}, shards: {}, file: [], q: [], db: null,
+  f: { cont: [], dom: [], lang: [], q: '', remote: false, nouv: false }, fileFilter: 'tout', open: null, pending: {}, flushing: false, swipesN: 0 };
+try { Object.assign(S.f, JSON.parse(localStorage.getItem('js-f') || '{}')); } catch (e) {}
+
+/* ---------- thème ---------- */
+const setTheme = t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; try { localStorage.setItem('js-theme', t); } catch (e) {} };
+try { const t = localStorage.getItem('js-theme'); if (t) setTheme(t); } catch (e) {}
+
+/* ---------- algo ---------- */
+const STOP = new Set('de la le les des du et en the and of for to in with at on a an y el los las para con por un una h f hf m w d e x da do dos das il di per der die und fur im am new job jobs'.split(' '));
+const tokens = t => [...new Set(norm(t).split(/[^a-z0-9+#]+/).filter(x => x.length > 1 && !STOP.has(x)))].slice(0, 10);
+const LANG = { fr: /\b(le|la|les|des|et|pour|une|vous|nous|avec|sur)\b/g, es: /\b(el|los|las|para|con|una|del|usted|nuestro|experiencia)\b/g, en: /\b(the|and|for|with|you|our|will|team|your)\b/g };
+const lang = c => { const t = norm(c.titre + ' ' + (c.extrait || '')); let best = 'en', n = 0; for (const [k, r] of Object.entries(LANG)) { const m = (t.match(r) || []).length; if (m > n) { n = m; best = k; } } return best; };
+const feats = c => { const f = ['pays:' + norm(c.pays), 'cont:' + norm(c.continent || '?'), 'dom:' + (c.domaine || '?'), 'ctr:' + c.contrat]; if (c.entreprise) f.push('ent:' + norm(c.entreprise)); for (const t of tokens(c.titre)) f.push('mot:' + t); if (c.teletravail) f.push('tt:oui'); return f; };
+const GROUP = { pays: 1.4, cont: 0.8, ent: 1.0, dom: 0.7, ctr: 0.6, mot: 0.5, tt: 0.3 };
+const REASON = { lieu: ['pays', 'cont'], entreprise: ['ent'], poste: ['mot'], domaine: ['dom'], contrat: ['ctr'] };
+const Y = { ok: 1, st: 1.6, no: -0.7, ni: -1.1 };
+const DOMP = { ia: 0.6, data: 0.6, stage: 0.5, vie: 0.5, cyber: -0.2 };
+const GOOD = /(data|datos|donn[ée]es|machine learning|\bml\b|\bai\b|\bia\b|intelligence artificielle|artificial intelligence|inteligencia artificial|scientist|deep learning|llm|nlp|computer vision|vision par ordinateur|mlops|cyber|soc analyst)/i;
+const MEH = /(intern|stage|stagiaire|graduate|junior|becario|practicante|python|analyst|analista|engineer|ing[ée]nieur)/i;
+const BAD = /(senior|lead|principal|staff|manager|director|head)/i;
+const OFF = /(marketing|sales|vente|ventas|comercial|commercial|customer|support|recruit|recrut|account|rrhh|\bhr\b|business develop|creativ|community|teacher|tutor|writer|redact)/i;
+const learn = (f, a, r, dwell) => {
+  const mots = f.filter(x => x.startsWith('mot:')).length || 1;
+  for (const k of f) {
+    const g = k.split(':')[0];
+    let d = 0.35 * Y[a] * (GROUP[g] || 0.5) * (g === 'mot' ? 1 / Math.sqrt(mots) : 1);
+    if (a === 'ni') d *= (REASON[r] || []).includes(g) ? 2.5 : 0.4;
+    if (a === 'no' && dwell > 10) d *= 0.5;
+    S.w[k] = Math.max(-4, Math.min(4, (S.w[k] || 0) + d));
+  }
+};
+const score = c => {
+  let s = ((c.poids_zone || 1) - 2) * 0.35 + (DOMP[c.domaine] || 0) * 0.6 + (GOOD.test(c.titre) ? 1.1 : MEH.test(c.titre) ? 0 : -0.6) + (MEH.test(c.titre) ? 0.25 : 0) - (BAD.test(c.titre) ? 1.5 : 0) - (OFF.test(c.titre) ? 1.2 : 0) + (c.vu_le === today() ? 0.35 : 0);
+  let m = 0, mn = 0;
+  for (const k of c._f) { const v = S.w[k] || 0; if (k.startsWith('mot:')) { m += v; mn++; } else s += v; }
+  return s + (mn ? (m / mn) * 1.5 : 0);
+};
+const pct = s => Math.max(5, Math.min(99, Math.round(100 / (1 + Math.exp(-(s - 0.3))))));
+
+/* ---------- filtres & paquet ---------- */
+const TABS = [['pt', 'Pour toi'], ['stage', 'Stage'], ['cdi', 'CDI'], ['vie', 'VIE']];
+const inTab = (c, t) => t === 'pt' || (t === 'cdi' ? (c.contrat === 'cdi' || c.contrat === 'alternance') : c.contrat === t);
+const passF = c => {
+  const f = S.f;
+  if (f.cont.length && !f.cont.includes(c.continent || 'Autre')) return false;
+  if (f.dom.length && !f.dom.includes(c.domaine || 'autre')) return false;
+  if (f.lang.length && !f.lang.includes(c._l)) return false;
+  if (f.remote && !c.teletravail) return false;
+  if (f.nouv && c.vu_le !== today()) return false;
+  if (f.q) { const q = norm(f.q); if (!norm(c.titre + ' ' + c.entreprise + ' ' + c.lieu + ' ' + (c.extrait || '')).includes(q)) return false; }
+  return true;
+};
+const buildDeck = () => {
+  const pool = S.cards.filter(c => !S.seen.has(c.id) && inTab(c, S.tab) && passF(c));
+  for (const c of pool) c._s = score(c);
+  pool.sort((a, b) => b._s - a._s);
+  const deck = [], rest = pool.slice(30);
+  let i = 0;
+  while (i < pool.length && deck.length < 400) {
+    if (deck.length % 5 === 4 && rest.length) { const k = Math.floor(Math.random() * Math.min(rest.length, 300)); const c = rest.splice(k, 1)[0]; if (!deck.includes(c)) { c._x = true; deck.push(c); continue; } }
+    const c = pool[i++]; if (!deck.includes(c)) deck.push(c);
+  }
+  S.deck = deck; renderTabs(); renderDeck(); prefetch();
+};
+const counts = () => { const n = { pt: 0, stage: 0, cdi: 0, vie: 0 }; for (const c of S.cards) if (!S.seen.has(c.id) && passF(c)) { n.pt++; const t = c.contrat === 'alternance' ? 'cdi' : c.contrat; if (n[t] != null) n[t]++; } return n; };
+const renderTabs = () => {
+  const n = counts();
+  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" aria-pressed="${S.tab === k}">${l}<span class="n">${n[k] > 999 ? (n[k] / 1000).toFixed(1).replace('.', ',') + 'k' : n[k]}</span></button>`).join('');
+};
+
+/* ---------- descriptions (chargées en arrière-plan) ---------- */
+const shard = id => id[0];
+const loadShard = k => S.shards[k] || (S.shards[k] = fetch(`desc/${k}.json`).then(r => r.ok ? r.json() : {}).then(j => { Object.assign(S.desc, j); return j; }).catch(() => ({})));
+const prefetch = () => { const ks = []; for (const c of S.deck.slice(0, 40)) { const k = shard(c.id); if (!ks.includes(k)) ks.push(k); } ks.reduce((p, k) => p.then(() => loadShard(k)), Promise.resolve()).then(() => '0123456789abcdef'.split('').reduce((p, k) => p.then(() => loadShard(k)), Promise.resolve())); };
+const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*•]\s+/gm, '• ').replace(/\\([-_*#.()!])/g, '$1').replace(/^#{1,6}\s*/gm, '').replace(/\n{3,}/g, '\n\n');
+
+/* ---------- rendu carte ---------- */
+const ago = d => { if (!d) return ''; const t = Date.parse(d); if (isNaN(t)) return ''; const h = Math.round((Date.now() - t) / 36e5); return h < 1 ? "à l'instant" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`; };
+const CTR = { stage: 'Stage', vie: 'VIE', cdi: 'CDI / emploi', alternance: 'Alternance' };
+const cardHTML = c => {
+  const p = pct(c._s ?? score(c));
+  const tone = p >= 70 ? 'background:var(--okbg);color:var(--ok)' : p >= 45 ? 'background:var(--accbg);color:var(--acc)' : 'background:var(--soft);color:var(--mute)';
+  const url = safeUrl(c.url) || safeUrl(c.url_annonce);
+  const chips = [CTR[c.contrat] || c.contrat, c.duree_mois ? `${c.duree_mois} mois` : '', c.teletravail ? 'Télétravail' : '', c.salaire || '', ...(c.sources || []).map(s => s.replace('carrieres:', 'site '))].filter(Boolean);
+  return `<div class="scr"><div class="meta"><span class="match" style="${tone}">Match ${p} %</span>${c._x ? '<span class="pill">Découverte</span>' : ''}<span class="pill">${esc(ago(c.date || c.vu_le))}</span></div>
+  <h2 class="ct">${esc(c.titre)}</h2><p class="co">${esc(c.entreprise || 'Entreprise non précisée')}</p>
+  <div class="lo"><svg class="ico"><use href="#i-pin"/></svg>${esc(c.lieu || c.pays)}</div>
+  <div class="chips">${chips.map(x => `<span class="pill">${esc(x)}</span>`).join('')}</div>
+  <p class="ex">${esc((c.extrait || '').replace(/[*#\\]/g, '').slice(0, 260))}${(c.extrait || '').length > 259 ? '…' : ''}</p>
+  ${url ? `<a class="go" href="${esc(url)}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext"/></svg>Voir l'offre sur le site</a>` : ''}
+  <div class="full"><h3>Offre complète</h3><div class="desc" data-d="${esc(c.id)}">${S.desc[c.id] != null ? (md(S.desc[c.id]) || 'Pas de description fournie par le site : ouvre l\'offre pour la lire.') : 'Chargement…'}</div></div></div>
+  <div class="hint">Fais défiler pour lire l'offre complète</div><div class="stamp y">POSTULER</div><div class="stamp n">NON</div>`;
+};
+const renderDeck = () => {
+  const deck = $('#deck');
+  if (!S.cards.length) return;
+  const top = S.deck[0], next = S.deck[1];
+  if (!top) { deck.innerHTML = `<div class="empty"><div><b>Plus d'offres ici pour l'instant</b>Change d'onglet ou de filtres, ou reviens demain matin pour les nouvelles.</div></div>`; return; }
+  deck.innerHTML = (next ? `<article class="card under">${cardHTML(next)}</article>` : '') + `<article class="card" id="top" data-id="${esc(top.id)}">${cardHTML(top)}</article>`;
+  S.shownAt = Date.now();
+  const el = $('#top'); bindDrag(el);
+  loadShard(shard(top.id)).then(() => fillDesc(el, top));
+  const sc = el.querySelector('.scr'); sc.addEventListener('scroll', () => { el.querySelector('.hint').style.opacity = sc.scrollTop > 40 ? 0 : 1; }, { passive: true });
+};
+const fillDesc = (el, c) => { const d = el && el.querySelector('.desc'); if (d && S.deck[0] === c) d.innerHTML = md(S.desc[c.id] || '') || 'Pas de description fournie par le site : ouvre l\'offre pour la lire.'; };
+
+/* ---------- swipe au doigt ---------- */
+const bindDrag = el => {
+  let x0 = 0, y0 = 0, dx = 0, mode = null, id = null;
+  el.addEventListener('pointerdown', e => { if (e.target.closest('a,button')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; mode = null; id = e.pointerId; });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!mode) { if (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.3) { mode = 'x'; el.setPointerCapture(id); el.classList.add('drag'); } else if (Math.abs(my) > 12) { mode = 'y'; } }
+    if (mode !== 'x') return;
+    dx = mx; el.style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;
+    el.querySelector('.stamp.y').style.opacity = Math.max(0, Math.min(1, dx / 110));
+    el.querySelector('.stamp.n').style.opacity = Math.max(0, Math.min(1, -dx / 110));
+  });
+  const end = e => { if (e.pointerId !== id) return; id = null; if (mode !== 'x') return; el.classList.remove('drag'); if (dx > 110) act('ok'); else if (dx < -110) act('no'); else { el.style.transform = ''; el.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0); } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+};
+const fly = (a, cb) => { const el = $('#top'); if (!el) return cb(); const t = { ok: 'translateX(130%) rotate(18deg)', no: 'translateX(-130%) rotate(-18deg)', st: 'translateY(-120%) scale(.9)', ni: 'translateY(120%) scale(.9)' }[a]; el.style.transform = t; el.style.opacity = 0; setTimeout(cb, 230); };
+
+/* ---------- actions ---------- */
+const act = (a, r) => {
+  const c = S.deck[0]; if (!c) return;
+  const dwell = Math.round((Date.now() - (S.shownAt || Date.now())) / 1000);
+  const entry = { a, t: Date.now(), f: c._f, d: dwell }; if (r) entry.r = r;
+  learn(c._f, a, r, dwell); S.seen.set(c.id, entry); S.hist.push({ c, entry });
+  if (S.hist.length > 30) S.hist.shift();
+  queueWrite(c.id, entry);
+  if (a === 'ok' || a === 'st') addToFile(c, a);
+  fly(a, () => { S.deck.shift(); if (++S.swipesN % 6 === 0) buildDeck(); else { renderDeck(); renderTabs(); } });
+  if (a === 'st') toast('Coup de cœur : préparation lancée dès que possible');
+  else if (a === 'ok') toast('Ajoutée à ta file du soir');
+};
+const undo = () => {
+  const h = S.hist.pop(); if (!h) return toast('Rien à annuler');
+  S.seen.delete(h.c.id);
+  const a = h.entry.a;
+  rebuildWeights();
+  queueWrite(h.c.id, null, h.entry.t);
+  if (a === 'ok' || a === 'st') removeFromFile(h.c.id);
+  S.deck.unshift(h.c); renderDeck(); renderTabs(); toast('Swipe annulé');
+};
+const rebuildWeights = () => { S.w = {}; const all = [...S.seen.values()].sort((x, y) => x.t - y.t); for (const e of all) if (e.f && Y[e.a] != null) learn(e.f, e.a, e.r, e.d || 0); };
+
+/* ---------- base de données ---------- */
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const queueWrite = (id, entry, t) => { const k = dayKey(entry ? entry.t : t); (S.pending[k] ||= {})[id] = entry; flush(); };
+const flush = async () => {
+  if (!S.db || S.flushing) return; S.flushing = true;
+  try {
+    while (Object.keys(S.pending).length) {
+      const [k, batch] = Object.entries(S.pending)[0]; delete S.pending[k];
+      const ref = S.db.doc('swipes/' + k);
+      const snap = await ref.get(); const body = snap.exists ? { ...(snap.data().s || {}) } : {};
+      for (const [id, e] of Object.entries(batch)) { if (e) body[id] = e; else delete body[id]; }
+      await ref.set({ s: body, maj: new Date().toISOString() });
+    }
+  } catch (e) { toast('Enregistrement impossible pour le moment, nouvel essai bientôt'); setTimeout(flush, 8000); }
+  S.flushing = false;
+};
+const offerSnap = c => ({ id: c.id, titre: c.titre, entreprise: c.entreprise, lieu: c.lieu, pays: c.pays, contrat: c.contrat, url: c.url, url_annonce: c.url_annonce, sources: c.sources, salaire: c.salaire || '', duree_mois: c.duree_mois || null });
+const addToFile = async (c, a) => { if (!S.db) return; try { await S.db.doc('file/' + c.id).set({ statut: 'a_preparer', priorite: a === 'st' ? 'immediate' : 'soir', offre: offerSnap(c), ajoute: new Date().toISOString() }); } catch (e) { toast("Impossible d'ajouter à la file, réessaie"); } };
+const removeFromFile = async id => { if (!S.db) return; try { await S.db.doc('file/' + id).delete(); } catch (e) {} };
+const command = async (name, msg) => { if (!S.db) return toast('Connexion à Claude indisponible'); try { await S.db.doc('commandes/' + name).set({ demande: new Date().toISOString() }); toast(msg); } catch (e) { toast('Demande impossible pour le moment'); } };
+
+/* ---------- Ma file ---------- */
+const STAT = { a_preparer: 'À préparer', preparation: 'En préparation', question: 'Question', prete: 'Prête', envoyee: 'Envoyée', erreur: 'Problème' };
+const FF = [['tout', 'Tout'], ['a_preparer', 'À préparer'], ['prete', 'Prêtes'], ['question', 'Questions'], ['envoyee', 'Envoyées']];
+const fileHTML = () => {
+  const L = S.file, n = k => L.filter(x => x.statut === k).length;
+  const rows = L.filter(x => S.fileFilter === 'tout' || x.statut === S.fileFilter).sort((a, b) => (b.ajoute || '').localeCompare(a.ajoute || ''));
+  return `<div class="panel"><div class="ph"><h2>Ma file</h2><button class="btn" data-cmd="traiter"><svg class="ico"><use href="#i-play"/></svg>Traiter maintenant</button></div>
+  <div class="stats"><div class="stat"><small>À préparer</small><b>${n('a_preparer') + n('preparation')}</b></div><div class="stat"><small>Prêtes</small><b>${n('prete')}</b></div><div class="stat"><small>Questions</small><b>${S.q.filter(x => !x.reponse).length}</b></div><div class="stat"><small>Envoyées</small><b>${n('envoyee')}</b></div></div>
+  <div class="flt">${FF.map(([k, l]) => `<button data-ff="${k}" aria-pressed="${S.fileFilter === k}">${l}</button>`).join('')}</div>
+  <div class="list">${rows.length ? rows.map(x => { const o = x.offre || {}, op = S.open === x.id, u = safeUrl(o.url) || safeUrl(o.url_annonce), cv = safeUrl(x.cv_url), lm = safeUrl(x.lm_url);
+    return `<div class="row"><button class="rh" data-open="${esc(x.id)}" aria-expanded="${op}"><span class="rt"><b>${esc(o.entreprise || '')}${o.lieu ? ' · ' + esc(o.lieu) : ''}</b><span>${esc(o.titre || '')} · ${esc(CTR[o.contrat] || '')}${x.priorite === 'immediate' ? ' · coup de cœur' : ''}</span></span><span class="pill st-${esc(x.statut)}">${esc(STAT[x.statut] || x.statut)}</span></button>
+    ${op ? `<div class="rd">${x.note ? `<p>${esc(x.note)}</p>` : ''}${x.envoyee_le ? `<p>Envoyée le ${esc(new Date(x.envoyee_le).toLocaleString('fr-FR'))}</p>` : ''}${cv ? `<a class="btn" href="${esc(cv)}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-dl"/></svg>CV</a>` : ''}${lm ? `<a class="btn" href="${esc(lm)}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-dl"/></svg>Lettre</a>` : ''}${u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext"/></svg>Offre</a>` : ''}${x.statut === 'a_preparer' ? `<button class="btn" data-rm="${esc(x.id)}">Retirer de la file</button>` : ''}</div>` : ''}</div>`; }).join('') : `<div class="mute">${L.length ? 'Rien dans cette catégorie.' : 'Swipe une offre à droite pour la mettre dans ta file.'}</div>`}</div>
+  ${matchMedia('(min-width:960px)').matches ? `<div style="padding:12px 16px;border-top:1px solid var(--line)"><button class="btn pri" style="width:100%;justify-content:center" data-cmd="envoyer"><svg class="ico"><use href="#i-send"/></svg>Envoyer la file (${n('prete')})</button></div>` : ''}</div>`;
+};
+const qHTML = () => {
+  const open = S.q.filter(x => !x.reponse), done = S.q.filter(x => x.reponse);
+  return `<div class="panel"><div class="ph"><h2>Questions de Claude</h2></div><div class="list">
+  ${open.length ? open.map(x => `<div class="qa"><b>${esc(x.question)}</b><small>${esc(x.offre || '')}</small><textarea data-qa="${esc(x.id)}" placeholder="Ta réponse"></textarea><div class="err" data-qe="${esc(x.id)}"></div><div class="shf" style="margin-top:8px"><button class="btn pri" data-qs="${esc(x.id)}">Enregistrer</button></div></div>`).join('') : '<div class="mute">Aucune question en attente.</div>'}
+  ${done.length ? `<h3 style="font-size:13px;color:var(--mute);margin:18px 0 6px">Déjà répondues, gardées dans ta fiche</h3>${done.map(x => `<div class="row"><b style="font-size:14px">${esc(x.question)}</b><div style="font-size:14px;color:var(--mute)">${esc(x.reponse)}</div></div>`).join('')}` : ''}
+  </div></div>`;
+};
+let sideTab = 'file';
+const renderPanels = () => {
+  const fq = S.q.filter(x => !x.reponse).length, fr = S.file.filter(x => x.statut === 'prete').length;
+  $('#bdQ').hidden = !fq; $('#bdQ').textContent = fq; $('#bdFile').hidden = !fr; $('#bdFile').textContent = fr;
+  const keep = sel => { const el = $(sel + ' .list'); return el ? el.scrollTop : 0; };
+  const a = keep('#vFile'), b = keep('#vQ');
+  $('#vFile').innerHTML = fileHTML(); $('#vQ').innerHTML = qHTML();
+  const fl = $('#vFile .list'); if (fl) fl.scrollTop = a; const ql = $('#vQ .list'); if (ql) ql.scrollTop = b;
+  $('#side').innerHTML = `<div class="flt" style="padding-top:14px"><button data-side="file" aria-pressed="${sideTab === 'file'}">Ma file</button><button data-side="q" aria-pressed="${sideTab === 'q'}">Questions${fq ? ' (' + fq + ')' : ''}</button></div>` + (sideTab === 'file' ? fileHTML() : qHTML());
+};
+
+/* ---------- événements ---------- */
+$('#aOk').onclick = () => act('ok'); $('#aNo').onclick = () => act('no'); $('#aSt').onclick = () => act('st');
+$('#aNi').onclick = () => { if (S.deck[0]) $('#shNi').classList.add('on'); };
+$('#niOpts').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $('#shNi').classList.remove('on'); act('ni', b.dataset.r); };
+$('#niCancel').onclick = () => $('#shNi').classList.remove('on');
+$('#bUndo').onclick = undo;
+$('#tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.tab = b.dataset.t; buildDeck(); };
+$('#nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; document.body.dataset.view = b.dataset.v; $('#nav').querySelectorAll('button').forEach(x => x.setAttribute('aria-current', x === b)); };
+document.addEventListener('keydown', e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowRight') act('ok'); else if (e.key === 'ArrowLeft') act('no'); else if (e.key === 'ArrowUp') act('st'); else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) undo(); });
+const onPanel = e => {
+  const t = e.target;
+  const o = t.closest('[data-open]'); if (o) { S.open = S.open === o.dataset.open ? null : o.dataset.open; renderPanels(); return; }
+  const ff = t.closest('[data-ff]'); if (ff) { S.fileFilter = ff.dataset.ff; renderPanels(); return; }
+  const sd = t.closest('[data-side]'); if (sd) { sideTab = sd.dataset.side; renderPanels(); return; }
+  const rm = t.closest('[data-rm]'); if (rm) { removeFromFile(rm.dataset.rm); return; }
+  const cm = t.closest('[data-cmd]'); if (cm) { cm.dataset.cmd === 'traiter' ? command('traiter', 'Demande envoyée : la préparation démarre dès que Claude est disponible') : command('envoyer', 'Demande envoyée : Claude remplit les formulaires, puis te demande ton « oui »'); return; }
+  const qs = t.closest('[data-qs]'); if (qs) { const id = qs.dataset.qs, ta = document.querySelector(`[data-qa="${CSS.escape(id)}"]`), er = document.querySelector(`[data-qe="${CSS.escape(id)}"]`); const v = ta.value.trim(); if (!v) { er.textContent = "Écris une réponse d'abord."; return; } er.textContent = ''; S.db.doc('questions/' + id).update({ reponse: v, repondu: new Date().toISOString() }).then(() => toast('Réponse enregistrée')).catch(() => { er.textContent = "Pas enregistrée, réessaie."; }); }
+};
+['#vFile', '#vQ', '#side'].forEach(s => $(s).addEventListener('click', onPanel));
+
+/* filtres */
+const CONTS = ['Amériques', 'Asie', 'Océanie', 'Europe', 'Afrique', 'Moyen-Orient'];
+const DOMS = [['ia', 'IA'], ['data', 'Data'], ['cyber', 'Cyber'], ['stage', 'Stages'], ['vie', 'VIE']];
+const LANGS = [['fr', 'Français'], ['en', 'Anglais'], ['es', 'Espagnol']];
+const opt = (arr, key) => arr.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<button data-k="${key}" data-v="${esc(v)}" aria-pressed="${S.f[key].includes(v)}">${esc(l)}</button>`; }).join('');
+const renderFilters = () => { $('#fCont').innerHTML = opt(CONTS, 'cont'); $('#fDom').innerHTML = opt(DOMS, 'dom'); $('#fLang').innerHTML = opt(LANGS, 'lang'); $('#fQ').value = S.f.q; $('#fRemote').setAttribute('aria-pressed', S.f.remote); $('#fNew').setAttribute('aria-pressed', S.f.nouv); let th = ''; try { th = localStorage.getItem('js-theme') || ''; } catch (e) {} $('#fTheme').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === th)); };
+$('#bFilter').onclick = () => { renderFilters(); $('#shFilter').classList.add('on'); };
+$('#shFilter').onclick = e => {
+  if (e.target.id === 'shFilter') return closeF();
+  const b = e.target.closest('[data-k]'); if (b) { const k = b.dataset.k, v = b.dataset.v, a = S.f[k]; a.includes(v) ? a.splice(a.indexOf(v), 1) : a.push(v); b.setAttribute('aria-pressed', a.includes(v)); }
+  if (e.target.closest('#fRemote')) { S.f.remote = !S.f.remote; renderFilters(); }
+  if (e.target.closest('#fNew')) { S.f.nouv = !S.f.nouv; renderFilters(); }
+  const t = e.target.closest('[data-t]'); if (t && t.closest('#fTheme')) { setTheme(t.dataset.t); renderFilters(); }
+};
+const closeF = () => { S.f.q = $('#fQ').value.trim(); try { localStorage.setItem('js-f', JSON.stringify(S.f)); } catch (e) {} $('#shFilter').classList.remove('on'); buildDeck(); };
+$('#fOk').onclick = closeF;
+$('#fReset').onclick = () => { S.f = { cont: [], dom: [], lang: [], q: '', remote: false, nouv: false }; renderFilters(); };
+$('#shNi').onclick = e => { if (e.target.id === 'shNi') $('#shNi').classList.remove('on'); };
+
+/* ---------- démarrage ---------- */
+const loadCards = async () => {
+  try {
+    const r = await fetch('cards.json'); if (!r.ok) throw 0;
+    const arr = await r.json();
+    for (const c of arr) { c._f = feats(c); c._l = lang(c); S.byId[c.id] = c; }
+    S.cards = arr;
+  } catch (e) { $('#loadMsg').textContent = "Impossible de charger les offres. Recharge la page dans un moment."; throw e; }
+};
+const connect = async () => {
+  if (!window.claude || !claude.use) return null;
+  const db = await claude.use('db'); if (!db) return null;
+  S.db = db;
+  const all = await db.collection('swipes').get();
+  for (const d of all.docs) for (const [id, e] of Object.entries((d.data() || {}).s || {})) S.seen.set(id, e);
+  rebuildWeights();
+  db.collection('file').onSnapshot(s => { S.file = s.docs.map(d => ({ id: d.id, ...d.data() })); renderPanels(); }, () => {});
+  db.collection('questions').onSnapshot(s => { S.q = s.docs.map(d => ({ id: d.id, ...d.data() })); renderPanels(); }, () => {});
+  return db;
+};
+renderTabs(); renderPanels();
+const dbReady = new Promise(res => { const t = setTimeout(() => res(null), 10000); connect().then(d => { clearTimeout(t); res(d); }).catch(() => { clearTimeout(t); res(null); }); });
+loadCards().then(async () => {
+  $('#loadMsg').textContent = 'Lecture de tes swipes…';
+  const db = await dbReady;
+  if (!db) toast('Hors connexion à Claude : tes swipes ne seront pas enregistrés');
+  buildDeck();
+}).catch(() => {});
+}
+</script>
+</body>
+</html>

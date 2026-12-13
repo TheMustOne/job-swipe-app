@@ -1,0 +1,52 @@
+name: Robot à offres
+
+on:
+  schedule:
+    - cron: "0 3 * * *"    # filet de sécurité (GitHub peut retarder ce planning de plusieurs heures)
+  workflow_dispatch:        # déclenché chaque matin par Claude, ou à la main depuis l'onglet Actions
+    inputs:
+      force:
+        description: "Relancer même si un passage a eu lieu il y a moins de 12 h"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: robot
+  cancel-in-progress: false
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupération des offres déjà connues (branche donnees)
+        run: |
+          git fetch --depth 1 origin donnees && git checkout FETCH_HEAD -- data || echo "Pas encore de données"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: robot/requirements.txt
+
+      - run: pip install -r robot/requirements.txt
+
+      - name: Collecte des offres
+        run: python robot/collect.py
+        env:
+          ROBOT_FORCE: ${{ inputs.force }}
+
+      - name: Enregistrement (branche donnees, sans historique pour garder le dépôt léger)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf /tmp/pub && mkdir -p /tmp/pub && cp -r data /tmp/pub/
+          cd /tmp/pub && git init -q -b donnees
+          git -c user.name="robot-offres" -c user.email="robot-offres@users.noreply.github.com" add -A
+          git -c user.name="robot-offres" -c user.email="robot-offres@users.noreply.github.com" commit -qm "Offres du $(date -u +%Y-%m-%d)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" donnees

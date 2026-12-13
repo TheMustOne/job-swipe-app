@@ -499,7 +499,7 @@ $('#shNi').onclick = e => { if (e.target.id === 'shNi') $('#shNi').classList.rem
 /* ---------- liens externes, traduction, réglages ---------- */
 const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 const openExt = u => { if (!/^https:\/\//.test(u)) return; if (standalone()) location.href = u; else window.open(u, '_blank', 'noopener'); };
-const translate = id => { const c = S.byId[id]; if (!c) return; const t = (S.desc[id] || c.extrait || c.titre).replace(/[*#\\]/g, '').replace(/\n{2,}/g, '\n').slice(0, 2500); openExt('https://translate.google.com/?sl=auto&tl=fr&op=translate&text=' + encodeURIComponent(t)); };
+const translate = id => { const c = S.byId[id]; if (!c) return; const t = (S.desc[id] || c.extrait || c.titre).replace(/[*#\\]/g, '').replace(/\n{2,}/g, '\n').slice(0, 1800); openExt('https://translate.google.com/m?sl=auto&tl=fr&hl=fr&q=' + encodeURIComponent(t)); };
 document.addEventListener('click', e => { const a = e.target.closest('a[data-ext]'); if (a) { e.preventDefault(); openExt(a.getAttribute('href')); return; } const t = e.target.closest('[data-tr]'); if (t) translate(t.dataset.tr); }, true);
 const openSetup = () => { $('#sTok').value = TOKEN; $('#sErr').textContent = ''; $('#shSetup').classList.add('on'); };
 $('#fGh').onclick = () => { $('#shFilter').classList.remove('on'); openSetup(); };

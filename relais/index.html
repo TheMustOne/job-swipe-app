@@ -31,24 +31,30 @@ button:disabled{opacity:.5}
 {
   const MODES = {
     traiter: { id: 'trig_01YXQMfU8sSoARikbbJu26im', t: 'Préparer ma file maintenant', d: "Claude prépare le CV et la lettre de chaque offre en attente, sans attendre 16 h 30. Tu reçois une notification quand c'est prêt.", b: 'Lancer la préparation', ok: "C'est lancé. Tu peux fermer cette page : la notification arrivera quand les candidatures seront prêtes.", txt: "Lancé à la main depuis l'appli (bouton « Traiter maintenant »)." },
-    envoyer: { id: 'trig_01B4wqaYu7aKZwMoA9UTVijF', t: 'Envoyer mes candidatures', d: "Claude remplit les formulaires dans ton Chrome sur ce PC, puis te montre un récap. Rien ne part avant ton « oui ».", b: "Lancer l'envoi", ok: "C'est lancé. Garde ton PC allumé avec Chrome ouvert : une notification arrivera avec le récap à confirmer.", txt: "Lancé depuis l'appli (bouton « Envoyer »). Les offres à envoyer sont dans etat/commandes.json." }
+    envoyer: { id: 'trig_01B4wqaYu7aKZwMoA9UTVijF', t: 'Envoyer mes candidatures', d: "Claude remplit les formulaires dans ton Chrome sur ce PC, puis te montre un récap. Rien ne part avant ton « oui ». Lance-le depuis l'appli Claude du PC (pas depuis claude.ai dans Chrome).", b: "Lancer l'envoi", ok: "C'est lancé. Garde ton PC allumé avec l'appli Claude et Chrome ouverts : une notification arrivera avec le récap à confirmer.", txt: "Lancé depuis l'appli (bouton « Envoyer »). Les offres à envoyer sont dans etat/commandes.json." }
   };
   const M = MODES[location.hash.slice(1)] || MODES.traiter;
   document.getElementById('t').textContent = M.t; document.getElementById('d').textContent = M.d; document.getElementById('go').textContent = M.b; document.title = M.t;
   const SERVER = 'Claude Code Remote';
   const btn = document.getElementById('go'), st = document.getElementById('s');
   const say = (t, cls) => { st.textContent = t; st.className = cls || ''; };
-  let mcp = null;
-  (async () => { if (window.claude && claude.use) mcp = await claude.use('mcp'); if (!mcp) say("Ouvre cette page dans Claude (connecté) pour lancer la préparation.", 'ko'); })();
+  let mcpP = null;
+  const getMcp = () => { if (!mcpP) mcpP = (window.claude && claude.use) ? claude.use('mcp').catch(() => null) : Promise.resolve(null); return mcpP; };
+  getMcp();
+  const detail = e => { const c = e && (e.code || e.name); const m = e && (e.message || String(e)); return [c, m].filter(Boolean).join(' : ').slice(0, 300); };
   btn.addEventListener('click', async () => {
-    if (!mcp) { say("Connexion à Claude indisponible ici. Ouvre la page depuis l'app Claude.", 'ko'); return; }
-    btn.disabled = true; say('Lancement…');
+    btn.disabled = true; say('Connexion à Claude…');
+    const mcp = await getMcp();
+    if (!mcp) { say("Connexion à Claude indisponible ici : ouvre cette page connecté à claude.ai, puis réessaie.", 'ko'); mcpP = null; btn.disabled = false; return; }
+    say('Lancement…');
     try {
+      try { const tl = await mcp.listTools(SERVER); const names = (tl || []).map(t => t.name || t); if (names.length && !names.includes('fire_trigger')) { say("Cette page n'a pas accès à fire_trigger. Outils reçus : " + names.join(', '), 'ko'); btn.disabled = false; return; } } catch (_) {}
       await mcp.callTool(SERVER, 'fire_trigger', { trigger_id: M.id, text: M.txt });
       say(M.ok, 'ok');
     } catch (e) {
       const c = e && e.code;
-      say(c === 'server_not_connected' || c === 'needs_reauth' ? 'Le connecteur Claude Code Remote n\'est pas connecté (claude.ai, Settings → Connectors).' : 'Le lancement a échoué. Réessaie dans un instant.', 'ko');
+      const base = c === 'server_not_connected' || c === 'needs_reauth' ? "Le connecteur Claude Code Remote n'est pas connecté (claude.ai, Settings → Connectors)." : 'Le lancement a échoué.';
+      say(base + ' Détail : ' + (detail(e) || 'inconnu'), 'ko');
       btn.disabled = false;
     }
   });

@@ -136,7 +136,7 @@ a{color:var(--acc)}
 .row{border-bottom:1px solid var(--line);padding:12px 0}
 .rh{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left}
 .rt{flex:1}.rt b{display:block;font-weight:600;font-size:14.5px}.rt span{font-size:13px;color:var(--mute)}
-.st-a_preparer{background:var(--soft);color:var(--mute)}.st-preparation{background:var(--accbg);color:var(--acc)}.st-question{background:var(--starbg);color:var(--star)}.st-prete{background:var(--okbg);color:var(--ok)}.st-envoyee{background:var(--accbg);color:var(--acc)}.st-erreur{background:var(--nobg);color:var(--no)}
+.st-envoi{background:var(--accbg);color:var(--acc)}.st-a_confirmer{background:var(--starbg);color:var(--star)}.ck{width:20px;height:20px;accent-color:var(--ok);flex:none;margin-top:2px}.sendbar{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}.sendbar .btn{flex:1;justify-content:center}.st-a_preparer{background:var(--soft);color:var(--mute)}.st-preparation{background:var(--accbg);color:var(--acc)}.st-question{background:var(--starbg);color:var(--star)}.st-prete{background:var(--okbg);color:var(--ok)}.st-envoyee{background:var(--accbg);color:var(--acc)}.st-erreur{background:var(--nobg);color:var(--no)}
 .rd{padding:10px 0 2px;display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
 .rd p{width:100%;margin:0;color:var(--mute)}
 .qa{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
@@ -219,7 +219,7 @@ const norm = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLo
 let toastT;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
 
-const S = { cards: [], byId: {}, seen: new Map(), w: {}, tab: 'pt', deck: [], hist: [], desc: {}, shards: {}, file: [], q: [], db: null,
+const S = { sel: new Set(), cards: [], byId: {}, seen: new Map(), w: {}, tab: 'pt', deck: [], hist: [], desc: {}, shards: {}, file: [], q: [], db: null,
   f: { cont: [], dom: [], lang: [], q: '', remote: false, nouv: false }, fileFilter: 'tout', open: null, pending: {}, flushing: false, swipesN: 0 };
 try { Object.assign(S.f, JSON.parse(localStorage.getItem('js-f') || '{}')); } catch (e) {}
 
@@ -419,7 +419,7 @@ const flush = async () => {
 const op = o => { S.ops.push(o); saveQ(); schedule(1500); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else refresh(); });
 addEventListener('online', () => flush());
-const offerSnap = c => ({ id: c.id, titre: c.titre, entreprise: c.entreprise, lieu: c.lieu, pays: c.pays, contrat: c.contrat, url: c.url, url_annonce: c.url_annonce, sources: c.sources, salaire: c.salaire || '', duree_mois: c.duree_mois || null, exp_ans: c.exp_ans ?? null });
+const offerSnap = c => ({ description: String(S.desc[c.id] || c.extrait || '').slice(0, 3000), date: c.date || c.vu_le || '', id: c.id, titre: c.titre, entreprise: c.entreprise, lieu: c.lieu, pays: c.pays, contrat: c.contrat, url: c.url, url_annonce: c.url_annonce, sources: c.sources, salaire: c.salaire || '', duree_mois: c.duree_mois || null, exp_ans: c.exp_ans ?? null });
 const addToFile = (c, a) => { const v = { statut: 'a_preparer', priorite: a === 'st' ? 'immediate' : 'soir', offre: offerSnap(c), ajoute: new Date().toISOString() }; S.file = [...S.file.filter(x => x.id !== c.id), { id: c.id, ...v }]; op({ f: 'file', op: 'set', id: c.id, v }); renderPanels(); };
 const removeFromFile = id => { S.file = S.file.filter(x => x.id !== id); op({ f: 'file', op: 'rm', id }); renderPanels(); };
 const RELAY = 'https://claude.ai/artifact/6dLqhrKbBeva9odcByu41X';
@@ -435,18 +435,29 @@ const dlRepo = async (path, name) => {
 const command = (name, msg) => { op({ f: 'commandes', op: 'set', id: name, v: { demande: new Date().toISOString() } }); toast(msg); };
 
 /* ---------- Ma file ---------- */
-const STAT = { a_preparer: 'À préparer', preparation: 'En préparation', question: 'Question', prete: 'Prête', envoyee: 'Envoyée', erreur: 'Problème' };
-const FF = [['tout', 'Tout'], ['a_preparer', 'À préparer'], ['prete', 'Prêtes'], ['question', 'Questions'], ['envoyee', 'Envoyées']];
+const STAT = { envoi: 'Envoi en cours', a_confirmer: 'À confirmer', a_preparer: 'À préparer', preparation: 'En préparation', question: 'Question', prete: 'Prête', envoyee: 'Envoyée', erreur: 'Problème' };
+const FF = [['tout', 'Tout'], ['a_preparer', 'À préparer'], ['prete', 'Prêtes'], ['a_confirmer', 'À confirmer'], ['question', 'Questions'], ['envoyee', 'Envoyées']];
 const fileHTML = () => {
   const L = S.file, n = k => L.filter(x => x.statut === k).length;
-  const rows = L.filter(x => S.fileFilter === 'tout' || x.statut === S.fileFilter).sort((a, b) => (b.ajoute || '').localeCompare(a.ajoute || ''));
+  const rows = L.filter(x => S.fileFilter === 'tout' || x.statut === S.fileFilter).sort((a, b) => ((b.statut === 'prete') - (a.statut === 'prete')) || (b.ajoute || '').localeCompare(a.ajoute || ''));
+  const nsel = [...S.sel].filter(id => L.some(x => x.id === id && x.statut === 'prete')).length;
   return `<div class="panel"><div class="ph"><h2>Ma file</h2><button class="btn" data-cmd="traiter"><svg class="ico"><use href="#i-play"/></svg>Traiter maintenant</button></div>
   <div class="stats"><div class="stat"><small>À préparer</small><b>${n('a_preparer') + n('preparation')}</b></div><div class="stat"><small>Prêtes</small><b>${n('prete')}</b></div><div class="stat"><small>Questions</small><b>${S.q.filter(x => !x.reponse).length}</b></div><div class="stat"><small>Envoyées</small><b>${n('envoyee')}</b></div></div>
   <div class="flt">${FF.map(([k, l]) => `<button data-ff="${k}" aria-pressed="${S.fileFilter === k}">${l}</button>`).join('')}</div>
-  <div class="list">${rows.length ? rows.map(x => { const o = x.offre || {}, op = S.open === x.id, u = safeUrl(o.url) || safeUrl(o.url_annonce), cv = safeUrl(x.cv_url), lm = safeUrl(x.lm_url);
-    return `<div class="row"><button class="rh" data-open="${esc(x.id)}" aria-expanded="${op}"><span class="rt"><b>${esc(o.entreprise || '')}${o.lieu ? ' · ' + esc(o.lieu) : ''}</b><span>${esc(o.titre || '')} · ${esc(CTR[o.contrat] || '')}${x.priorite === 'immediate' ? ' · coup de cœur' : ''}</span></span><span class="pill st-${esc(x.statut)}">${esc(STAT[x.statut] || x.statut)}</span></button>
-    ${op ? `<div class="rd">${x.note ? `<p>${esc(x.note)}</p>` : ''}${x.envoyee_le ? `<p>Envoyée le ${esc(new Date(x.envoyee_le).toLocaleString('fr-FR'))}</p>` : ''}${x.cv_path ? `<button class="btn" data-dl="${esc(x.cv_path)}" data-nm="${esc('CV ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>CV</button>` : cv ? `<a class="btn" href="${esc(cv)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>CV</a>` : ''}${x.lm_path ? `<button class="btn" data-dl="${esc(x.lm_path)}" data-nm="${esc('Lettre ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>Lettre</button>` : lm ? `<a class="btn" href="${esc(lm)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>Lettre</a>` : ''}${u ? `<a class="btn" href="${esc(u)}" data-ext><svg class="ico"><use href="#i-ext"/></svg>Offre</a>` : ''}${x.statut === 'a_preparer' ? `<button class="btn" data-rm="${esc(x.id)}">Retirer de la file</button>` : ''}</div>` : ''}</div>`; }).join('') : `<div class="mute">${L.length ? 'Rien dans cette catégorie.' : 'Swipe une offre à droite pour la mettre dans ta file.'}</div>`}</div>
-  ${matchMedia('(min-width:960px)').matches ? `<div style="padding:12px 16px;border-top:1px solid var(--line)"><button class="btn pri" style="width:100%;justify-content:center" data-cmd="envoyer"><svg class="ico"><use href="#i-send"/></svg>Envoyer la file (${n('prete')})</button></div>` : ''}</div>`;
+  <div class="list">${rows.length ? rows.map(x => { const o = x.offre || {}, op = S.open === x.id, u = safeUrl(o.url) || safeUrl(o.url_annonce), cv = safeUrl(x.cv_url), lm = safeUrl(x.lm_url), pr = x.statut === 'prete';
+    return `<div class="row"><div style="display:flex;gap:10px;align-items:flex-start">${pr ? `<input type="checkbox" class="ck" data-sel="${esc(x.id)}" ${S.sel.has(x.id) ? 'checked' : ''} aria-label="Sélectionner ${esc(o.entreprise || '')}">` : ''}<button class="rh" data-open="${esc(x.id)}" aria-expanded="${op}"><span class="rt"><b>${esc(o.entreprise || '')}${o.lieu ? ' · ' + esc(o.lieu) : ''}</b><span>${esc(o.titre || '')} · ${esc(CTR[o.contrat] || '')}${x.priorite === 'immediate' ? ' · coup de cœur' : ''}${x.langue ? ' · ' + esc(String(x.langue).toUpperCase()) : ''}</span></span><span class="pill st-${esc(x.statut)}">${esc(STAT[x.statut] || x.statut)}</span></button></div>
+    ${op ? `<div class="rd">${x.note ? `<p>${esc(x.note)}</p>` : ''}${x.envoyee_le ? `<p>Envoyée le ${esc(new Date(x.envoyee_le).toLocaleString('fr-FR'))}</p>` : ''}${x.prepare_le && !x.envoyee_le ? `<p>Préparée le ${esc(new Date(x.prepare_le).toLocaleString('fr-FR'))}</p>` : ''}${x.cv_path ? `<button class="btn" data-dl="${esc(x.cv_path)}" data-nm="${esc('CV ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>CV</button>` : cv ? `<a class="btn" href="${esc(cv)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>CV</a>` : ''}${x.lm_path ? `<button class="btn" data-dl="${esc(x.lm_path)}" data-nm="${esc('Lettre ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>Lettre</button>` : lm ? `<a class="btn" href="${esc(lm)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>Lettre</a>` : ''}${x.offre_path ? `<button class="btn" data-dl="${esc(x.offre_path)}" data-nm="${esc('Offre ' + (o.entreprise || '') + '.md')}"><svg class="ico"><use href="#i-dl"/></svg>Offre complète</button>` : ''}${u ? `<a class="btn" href="${esc(u)}" data-ext><svg class="ico"><use href="#i-ext"/></svg>Voir l'offre</a>` : ''}${pr ? `<button class="btn pri" data-send="${esc(x.id)}"><svg class="ico"><use href="#i-send"/></svg>Envoyer celle-ci</button>` : ''}${x.statut === 'a_preparer' || pr ? `<button class="btn" data-rm="${esc(x.id)}">Retirer de la file</button>` : ''}</div>` : ''}</div>`; }).join('') : `<div class="mute">${L.length ? 'Rien dans cette catégorie.' : 'Swipe une offre à droite pour la mettre dans ta file.'}</div>`}</div>
+  ${n('prete') ? `<div class="sendbar">${nsel ? `<button class="btn pri" data-sendsel><svg class="ico"><use href="#i-send"/></svg>Envoyer la sélection (${nsel})</button>` : ''}<button class="btn${nsel ? '' : ' pri'}" data-sendall><svg class="ico"><use href="#i-send"/></svg>Envoyer toutes les prêtes (${n('prete')})</button></div>` : ''}</div>`;
+};
+const sendIds = async ids => {
+  if (!ids.length) return toast('Aucune candidature prête sélectionnée');
+  if (!TOKEN) return toast('Connecte ta clé GitHub dans les réglages');
+  S.ops.push({ f: 'commandes', op: 'set', id: 'envoyer', v: { ids, demande: new Date().toISOString() } }); saveQ();
+  toast('Préparation de l\'envoi…'); clearTimeout(flushT);
+  for (let i = 0; i < 40 && S.flushing; i++) await new Promise(r => setTimeout(r, 250));
+  await flush();
+  if (S.ops.some(o => o.f === 'commandes')) return toast('GitHub injoignable : réessaie dans un instant');
+  S.sel.clear(); renderPanels(); openExt(RELAY + '#envoyer');
 };
 const qHTML = () => {
   const open = S.q.filter(x => !x.reponse), done = S.q.filter(x => x.reponse);
@@ -482,6 +493,10 @@ const onPanel = e => {
   const sd = t.closest('[data-side]'); if (sd) { sideTab = sd.dataset.side; renderPanels(); return; }
   const rm = t.closest('[data-rm]'); if (rm) { removeFromFile(rm.dataset.rm); return; }
   const dl = t.closest('[data-dl]'); if (dl) { dlRepo(dl.dataset.dl, dl.dataset.nm); return; }
+  const sl = t.closest('[data-sel]'); if (sl) { sl.checked ? S.sel.add(sl.dataset.sel) : S.sel.delete(sl.dataset.sel); renderPanels(); return; }
+  const sd1 = t.closest('[data-send]'); if (sd1) { sendIds([sd1.dataset.send]); return; }
+  if (t.closest('[data-sendsel]')) { sendIds([...S.sel].filter(id => S.file.some(x => x.id === id && x.statut === 'prete'))); return; }
+  if (t.closest('[data-sendall]')) { sendIds(S.file.filter(x => x.statut === 'prete').map(x => x.id)); return; }
   const cm = t.closest('[data-cmd]'); if (cm) { if (cm.dataset.cmd === 'traiter') { command('traiter', 'Ouverture du bouton de lancement…'); openExt(RELAY); } else command('envoyer', 'Demande envoyée : Claude remplit les formulaires, puis te demande ton « oui »'); return; }
   const qs = t.closest('[data-qs]'); if (qs) { const id = qs.dataset.qs, ta = document.querySelector(`[data-qa="${CSS.escape(id)}"]`), er = document.querySelector(`[data-qe="${CSS.escape(id)}"]`); const v = ta.value.trim(); if (!v) { er.textContent = "Écris une réponse d'abord."; return; } er.textContent = ''; const it = S.q.find(x => x.id === id); if (it) Object.assign(it, { reponse: v }); op({ f: 'questions', op: 'merge', id, v: { reponse: v, repondu: new Date().toISOString() } }); toast('Réponse enregistrée'); renderPanels(); }
 };
@@ -544,7 +559,7 @@ const refresh = async () => {
 };
 const connect = async () => {
   for (const [id, e] of LS.get('js-seen', [])) S.seen.set(id, e);
-  const c = LS.get('js-cache-fq', null); if (c) { S.file = c.file || []; S.q = c.q || []; }
+  const c = LS.get('js-cache-fq', null); if (c) { S.file = c.file || []; S.q = c.q || []; renderPanels(); }
   if (!TOKEN) return null;
   const known = LS.get('js-days', {});
   const list = await gh('etat/swipes').catch(() => null) || [];

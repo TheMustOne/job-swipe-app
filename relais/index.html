@@ -22,14 +22,19 @@ button:disabled{opacity:.5}
 </head>
 <body>
 <main class="c">
-  <h1>Préparer ma file maintenant</h1>
-  <p>Claude prépare le CV et la lettre de chaque offre en attente, sans attendre 16 h 30. Tu reçois une notification quand c'est prêt.</p>
+  <h1 id="t">Préparer ma file maintenant</h1>
+  <p id="d">Claude prépare le CV et la lettre de chaque offre en attente, sans attendre 16 h 30. Tu reçois une notification quand c'est prêt.</p>
   <button id="go" type="button">Lancer la préparation</button>
   <div id="s" role="status"></div>
 </main>
 <script>
 {
-  const TRIGGER = 'trig_01YXQMfU8sSoARikbbJu26im';
+  const MODES = {
+    traiter: { id: 'trig_01YXQMfU8sSoARikbbJu26im', t: 'Préparer ma file maintenant', d: "Claude prépare le CV et la lettre de chaque offre en attente, sans attendre 16 h 30. Tu reçois une notification quand c'est prêt.", b: 'Lancer la préparation', ok: "C'est lancé. Tu peux fermer cette page : la notification arrivera quand les candidatures seront prêtes.", txt: "Lancé à la main depuis l'appli (bouton « Traiter maintenant »)." },
+    envoyer: { id: 'trig_01B4wqaYu7aKZwMoA9UTVijF', t: 'Envoyer mes candidatures', d: "Claude remplit les formulaires dans ton Chrome sur ce PC, puis te montre un récap. Rien ne part avant ton « oui ».", b: "Lancer l'envoi", ok: "C'est lancé. Garde ton PC allumé avec Chrome ouvert : une notification arrivera avec le récap à confirmer.", txt: "Lancé depuis l'appli (bouton « Envoyer »). Les offres à envoyer sont dans etat/commandes.json." }
+  };
+  const M = MODES[location.hash.slice(1)] || MODES.traiter;
+  document.getElementById('t').textContent = M.t; document.getElementById('d').textContent = M.d; document.getElementById('go').textContent = M.b; document.title = M.t;
   const SERVER = 'Claude Code Remote';
   const btn = document.getElementById('go'), st = document.getElementById('s');
   const say = (t, cls) => { st.textContent = t; st.className = cls || ''; };
@@ -39,8 +44,8 @@ button:disabled{opacity:.5}
     if (!mcp) { say("Connexion à Claude indisponible ici. Ouvre la page depuis l'app Claude.", 'ko'); return; }
     btn.disabled = true; say('Lancement…');
     try {
-      await mcp.callTool(SERVER, 'fire_trigger', { trigger_id: TRIGGER, text: "Lancé à la main depuis l'appli (bouton « Traiter maintenant »)." });
-      say('C\'est lancé. Tu peux fermer cette page : la notification arrivera quand les candidatures seront prêtes.', 'ok');
+      await mcp.callTool(SERVER, 'fire_trigger', { trigger_id: M.id, text: M.txt });
+      say(M.ok, 'ok');
     } catch (e) {
       const c = e && e.code;
       say(c === 'server_not_connected' || c === 'needs_reauth' ? 'Le connecteur Claude Code Remote n\'est pas connecté (claude.ai, Settings → Connectors).' : 'Le lancement a échoué. Réessaie dans un instant.', 'ko');

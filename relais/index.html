@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lancer la préparation</title>
+<style>
+/* VOICE sobre, utilitaire. IDEA un interrupteur. PICTURE le gros bouton. COLOUR encre / papier, vert pour « lancé ». TYPE système. LAYOUT une colonne centrée. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0e0f11);--card:light-dark(#fff,#17181b);--ink:light-dark(#16171a,#ececec);--mute:light-dark(#62656b,#9a9da3);--line:light-dark(#e3e3e0,#2a2c30);--ok:light-dark(#178a52,#4fd28e);--no:light-dark(#c8382e,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding:24px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px;max-width:420px;width:100%;text-align:center}
+h1{font-size:22px;line-height:1.2;margin:0 0 8px;font-weight:600}
+p{color:var(--mute);margin:0 0 22px}
+button{font:inherit;font-weight:600;font-size:17px;width:100%;min-height:54px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+button:disabled{opacity:.5}
+#s{margin-top:16px;min-height:24px;font-size:15px}
+.ok{color:var(--ok)}.ko{color:var(--no)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="c">
+  <h1>Préparer ma file maintenant</h1>
+  <p>Claude prépare le CV et la lettre de chaque offre en attente, sans attendre 16 h 30. Tu reçois une notification quand c'est prêt.</p>
+  <button id="go" type="button">Lancer la préparation</button>
+  <div id="s" role="status"></div>
+</main>
+<script>
+{
+  const TRIGGER = 'trig_01YXQMfU8sSoARikbbJu26im';
+  const SERVER = 'Claude Code Remote';
+  const btn = document.getElementById('go'), st = document.getElementById('s');
+  const say = (t, cls) => { st.textContent = t; st.className = cls || ''; };
+  let mcp = null;
+  (async () => { if (window.claude && claude.use) mcp = await claude.use('mcp'); if (!mcp) say("Ouvre cette page dans Claude (connecté) pour lancer la préparation.", 'ko'); })();
+  btn.addEventListener('click', async () => {
+    if (!mcp) { say("Connexion à Claude indisponible ici. Ouvre la page depuis l'app Claude.", 'ko'); return; }
+    btn.disabled = true; say('Lancement…');
+    try {
+      await mcp.callTool(SERVER, 'fire_trigger', { trigger_id: TRIGGER, text: "Lancé à la main depuis l'appli (bouton « Traiter maintenant »)." });
+      say('C\'est lancé. Tu peux fermer cette page : la notification arrivera quand les candidatures seront prêtes.', 'ok');
+    } catch (e) {
+      const c = e && e.code;
+      say(c === 'server_not_connected' || c === 'needs_reauth' ? 'Le connecteur Claude Code Remote n\'est pas connecté (claude.ai, Settings → Connectors).' : 'Le lancement a échoué. Réessaie dans un instant.', 'ko');
+      btn.disabled = false;
+    }
+  });
+}
+</script>
+</body>
+</html>

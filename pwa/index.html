@@ -357,7 +357,7 @@ const act = (a, r) => {
   queueWrite(c.id, entry);
   if (a === 'ok' || a === 'st') addToFile(c, a);
   fly(a, () => { S.deck.shift(); if (++S.swipesN % 6 === 0) buildDeck(); else { renderDeck(); renderTabs(); } });
-  if (a === 'st') toast('Coup de cœur : préparation lancée dès que possible');
+  if (a === 'st') toast('Coup de cœur ajouté : « Traiter maintenant » dans Ma file pour le préparer tout de suite');
   else if (a === 'ok') toast('Ajoutée à ta file du soir');
 };
 const undo = () => {
@@ -422,7 +422,16 @@ addEventListener('online', () => flush());
 const offerSnap = c => ({ id: c.id, titre: c.titre, entreprise: c.entreprise, lieu: c.lieu, pays: c.pays, contrat: c.contrat, url: c.url, url_annonce: c.url_annonce, sources: c.sources, salaire: c.salaire || '', duree_mois: c.duree_mois || null, exp_ans: c.exp_ans ?? null });
 const addToFile = (c, a) => { const v = { statut: 'a_preparer', priorite: a === 'st' ? 'immediate' : 'soir', offre: offerSnap(c), ajoute: new Date().toISOString() }; S.file = [...S.file.filter(x => x.id !== c.id), { id: c.id, ...v }]; op({ f: 'file', op: 'set', id: c.id, v }); renderPanels(); };
 const removeFromFile = id => { S.file = S.file.filter(x => x.id !== id); op({ f: 'file', op: 'rm', id }); renderPanels(); };
-const RELAY = 'https://claude.ai/artifact/9JepDJLZaawuhmgoXTd3Vg';
+const RELAY = 'https://claude.ai/artifact/6dLqhrKbBeva9odcByu41X';
+const dlRepo = async (path, name) => {
+  if (!TOKEN) return toast('Connecte ta clé GitHub dans les réglages');
+  toast('Téléchargement…');
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${GH.branch}`, { headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+    if (!r.ok) throw r.status;
+    const u = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  } catch (e) { toast('Fichier introuvable pour le moment'); }
+};
 const command = (name, msg) => { op({ f: 'commandes', op: 'set', id: name, v: { demande: new Date().toISOString() } }); toast(msg); };
 
 /* ---------- Ma file ---------- */
@@ -436,7 +445,7 @@ const fileHTML = () => {
   <div class="flt">${FF.map(([k, l]) => `<button data-ff="${k}" aria-pressed="${S.fileFilter === k}">${l}</button>`).join('')}</div>
   <div class="list">${rows.length ? rows.map(x => { const o = x.offre || {}, op = S.open === x.id, u = safeUrl(o.url) || safeUrl(o.url_annonce), cv = safeUrl(x.cv_url), lm = safeUrl(x.lm_url);
     return `<div class="row"><button class="rh" data-open="${esc(x.id)}" aria-expanded="${op}"><span class="rt"><b>${esc(o.entreprise || '')}${o.lieu ? ' · ' + esc(o.lieu) : ''}</b><span>${esc(o.titre || '')} · ${esc(CTR[o.contrat] || '')}${x.priorite === 'immediate' ? ' · coup de cœur' : ''}</span></span><span class="pill st-${esc(x.statut)}">${esc(STAT[x.statut] || x.statut)}</span></button>
-    ${op ? `<div class="rd">${x.note ? `<p>${esc(x.note)}</p>` : ''}${x.envoyee_le ? `<p>Envoyée le ${esc(new Date(x.envoyee_le).toLocaleString('fr-FR'))}</p>` : ''}${cv ? `<a class="btn" href="${esc(cv)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>CV</a>` : ''}${lm ? `<a class="btn" href="${esc(lm)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>Lettre</a>` : ''}${u ? `<a class="btn" href="${esc(u)}" data-ext><svg class="ico"><use href="#i-ext"/></svg>Offre</a>` : ''}${x.statut === 'a_preparer' ? `<button class="btn" data-rm="${esc(x.id)}">Retirer de la file</button>` : ''}</div>` : ''}</div>`; }).join('') : `<div class="mute">${L.length ? 'Rien dans cette catégorie.' : 'Swipe une offre à droite pour la mettre dans ta file.'}</div>`}</div>
+    ${op ? `<div class="rd">${x.note ? `<p>${esc(x.note)}</p>` : ''}${x.envoyee_le ? `<p>Envoyée le ${esc(new Date(x.envoyee_le).toLocaleString('fr-FR'))}</p>` : ''}${x.cv_path ? `<button class="btn" data-dl="${esc(x.cv_path)}" data-nm="${esc('CV ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>CV</button>` : cv ? `<a class="btn" href="${esc(cv)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>CV</a>` : ''}${x.lm_path ? `<button class="btn" data-dl="${esc(x.lm_path)}" data-nm="${esc('Lettre ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>Lettre</button>` : lm ? `<a class="btn" href="${esc(lm)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>Lettre</a>` : ''}${u ? `<a class="btn" href="${esc(u)}" data-ext><svg class="ico"><use href="#i-ext"/></svg>Offre</a>` : ''}${x.statut === 'a_preparer' ? `<button class="btn" data-rm="${esc(x.id)}">Retirer de la file</button>` : ''}</div>` : ''}</div>`; }).join('') : `<div class="mute">${L.length ? 'Rien dans cette catégorie.' : 'Swipe une offre à droite pour la mettre dans ta file.'}</div>`}</div>
   ${matchMedia('(min-width:960px)').matches ? `<div style="padding:12px 16px;border-top:1px solid var(--line)"><button class="btn pri" style="width:100%;justify-content:center" data-cmd="envoyer"><svg class="ico"><use href="#i-send"/></svg>Envoyer la file (${n('prete')})</button></div>` : ''}</div>`;
 };
 const qHTML = () => {
@@ -472,7 +481,8 @@ const onPanel = e => {
   const ff = t.closest('[data-ff]'); if (ff) { S.fileFilter = ff.dataset.ff; renderPanels(); return; }
   const sd = t.closest('[data-side]'); if (sd) { sideTab = sd.dataset.side; renderPanels(); return; }
   const rm = t.closest('[data-rm]'); if (rm) { removeFromFile(rm.dataset.rm); return; }
-  const cm = t.closest('[data-cmd]'); if (cm) { cm.dataset.cmd === 'traiter' ? command('traiter', 'Demande envoyée : la préparation démarre dès que Claude est disponible') : command('envoyer', 'Demande envoyée : Claude remplit les formulaires, puis te demande ton « oui »'); return; }
+  const dl = t.closest('[data-dl]'); if (dl) { dlRepo(dl.dataset.dl, dl.dataset.nm); return; }
+  const cm = t.closest('[data-cmd]'); if (cm) { if (cm.dataset.cmd === 'traiter') { command('traiter', 'Ouverture du bouton de lancement…'); openExt(RELAY); } else command('envoyer', 'Demande envoyée : Claude remplit les formulaires, puis te demande ton « oui »'); return; }
   const qs = t.closest('[data-qs]'); if (qs) { const id = qs.dataset.qs, ta = document.querySelector(`[data-qa="${CSS.escape(id)}"]`), er = document.querySelector(`[data-qe="${CSS.escape(id)}"]`); const v = ta.value.trim(); if (!v) { er.textContent = "Écris une réponse d'abord."; return; } er.textContent = ''; const it = S.q.find(x => x.id === id); if (it) Object.assign(it, { reponse: v }); op({ f: 'questions', op: 'merge', id, v: { reponse: v, repondu: new Date().toISOString() } }); toast('Réponse enregistrée'); renderPanels(); }
 };
 ['#vFile', '#vQ', '#side'].forEach(s => $(s).addEventListener('click', onPanel));

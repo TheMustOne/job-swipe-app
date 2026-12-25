@@ -350,9 +350,9 @@ RE_EXP = [
 
 # --- Partie « profil recherché » : toujours gardée quand une description est coupée ---
 # Titres qui ouvrent la partie « profil recherché » / « ce qu'il faut savoir faire »
-DEBUT = re.compile(r"requirement|qualification|requisit|anforderung|pr[ée]requis|\bprofil|\bperfil|\bskills?\b|compétences|competenc|conocimientos|\bexperiences?\b|\bexperiencia|\beducation\b|formation requise|what you('ll| will)? (bring|need|have)|you (bring|have|should have|will need)|must[- ]haves?|nice to have|bonus points|looking for|ideal candidate|who you are|about you|good fit|you might thrive|strong candidate|we expect|expertise|essential criteria|ce que nous recherchons|vous [êe]tes|vous avez|qui (êtes|es)[- ]vous|buscamos|buscando|requerimos|qui[eé]n eres|tu perfil|das bringst du|was du mitbringst|was sie mitbringen|求める|応募資格|必須|歓迎|yêu cầu|자격|우대")
+PROFIL_DEBUT = re.compile(r"requirement|qualification|requisit|anforderung|pr[ée]requis|\bprofil|\bperfil|\bskills?\b|compétences|competenc|conocimientos|\bexperiences?\b|\bexperiencia|\beducation\b|formation requise|what you('ll| will)? (bring|need|have)|you (bring|have|should have|will need)|must[- ]haves?|nice to have|bonus points|looking for|ideal candidate|who you are|about you|good fit|you might thrive|strong candidate|we expect|expertise|essential criteria|ce que nous recherchons|vous [êe]tes|vous avez|qui (êtes|es)[- ]vous|buscamos|buscando|requerimos|qui[eé]n eres|tu perfil|das bringst du|was du mitbringst|was sie mitbringen|求める|応募資格|必須|歓迎|yêu cầu|자격|우대")
 # Titres qui la ferment
-FIN = re.compile(r"benefit|we offer|our offer|what we offer|offrons|offrir|avantages|ofrecemos|ofrecer|beneficios|wir bieten|unser angebot|perks|why (join|you'll love|work)|about (us|the company|the team)|who we are|qui sommes|qui[eé]nes somos|compensation|salary|salaire|rémunération|pay range|equal (employment )?opportunit|how to apply|apply|application|postula|fecha l[ií]mite|hiring process|recruitment process|processus de recrutement|location|localisation|ubicaci|responsibilit|what you('ll| will)? do|\bthe role\b|about the role|missions?\b|vos missions|tes missions|tâches|responsabilidades|funciones|lo que har[aá]s|qu[eé] har[aá]s|tu d[ií]a a d[ií]a|day to day|in this role|your role|your mission|ce que (tu feras|vous ferez)|desafíos|aufgaben|deine aufgaben|福利|待遇|給与|勤務|休日|休暇|職場|アクセス|選考|仕事内容|業務内容|mô tả|quyền lợi|quieres desarrollar")
+PROFIL_FIN = re.compile(r"benefit|we offer|our offer|what we offer|offrons|offrir|avantages|ofrecemos|ofrecer|beneficios|wir bieten|unser angebot|perks|why (join|you'll love|work)|about (us|the company|the team)|who we are|qui sommes|qui[eé]nes somos|compensation|salary|salaire|rémunération|pay range|equal (employment )?opportunit|how to apply|apply|application|postula|fecha l[ií]mite|hiring process|recruitment process|processus de recrutement|location|localisation|ubicaci|responsibilit|what you('ll| will)? do|\bthe role\b|about the role|missions?\b|vos missions|tes missions|tâches|responsabilidades|funciones|lo que har[aá]s|qu[eé] har[aá]s|tu d[ií]a a d[ií]a|day to day|in this role|your role|your mission|ce que (tu feras|vous ferez)|desafíos|aufgaben|deine aufgaben|福利|待遇|給与|勤務|休日|休暇|職場|アクセス|選考|仕事内容|業務内容|mô tả|quyền lợi|quieres desarrollar")
 def titre(l):
     if re.match(r"^\s*([*\-•·]\s|\d+[.)]\s)", l):
         return None
@@ -367,8 +367,8 @@ def section_profil(desc, maxi=2500):
         t = titre(l)
         if t is None: continue
         if deb is None:
-            if DEBUT.search(t) and not FIN.search(t): deb = i
-        elif FIN.search(t) and not DEBUT.search(t):
+            if PROFIL_DEBUT.search(t) and not PROFIL_FIN.search(t): deb = i
+        elif PROFIL_FIN.search(t) and not PROFIL_DEBUT.search(t):
             trouvees.append("\n".join(lignes[deb:i]).strip()); deb = None
     if deb is not None: trouvees.append("\n".join(lignes[deb:]).strip())
     trouvees = [x for x in trouvees if len(x) > 80]

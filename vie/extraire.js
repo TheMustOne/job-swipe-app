@@ -20,7 +20,7 @@ await (async () => {
         pays: j.countryNameEn || j.countryName, type: j.missionType, duree_mois: j.missionDuration,
         debut: (j.missionStartDate || '').slice(0, 10), publiee: (j.startBroadcastDate || '').slice(0, 10),
         indemnite: j.indemnite || null, teletravail: !!j.teleworkingAvailable,
-        description: [clean(j.missionDescription), clean(j.missionProfile)].filter(Boolean).join('\n\n').slice(0, 2500) };
+        description: (() => { const pr = clean(j.missionProfile).slice(0, 1500), m = clean(j.missionDescription).slice(0, 3000 - pr.length); return [m, pr && '**Profil recherché**\n\n' + pr].filter(Boolean).join('\n\n'); })() };
     }
   }
   const data = JSON.stringify({ maj: new Date().toISOString(), total_site: total, ids_en_ligne: Object.keys(offres).map(Number), offres });

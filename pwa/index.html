@@ -91,6 +91,8 @@ a{color:var(--acc)}
 .gos{display:flex;gap:8px;flex-wrap:wrap}.pill.warn{background:var(--starbg);color:var(--star)}
 .expt{font-size:13px;color:var(--mute);margin:-6px 0 14px;font-style:italic}
 .full{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.need{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--accbg)}
+.need h3{font-size:13px;font-weight:600;color:var(--acc);margin:0 0 8px}
 .full h3{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
 .desc{font-size:14.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .hint{position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,var(--card) 65%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;font-size:12px;color:var(--mute);padding-bottom:6px}
@@ -298,6 +300,12 @@ const loadShard = k => S.shards[k] || (S.shards[k] = fetch(`desc/${k}.json`).the
 const prefetch = () => { const ks = []; for (const c of S.deck.slice(0, 40)) { const k = shard(c.id); if (!ks.includes(k)) ks.push(k); } ks.reduce((p, k) => p.then(() => loadShard(k)), Promise.resolve()).then(() => '0123456789abcdef'.split('').reduce((p, k) => p.then(() => loadShard(k)), Promise.resolve())); };
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*•]\s+/gm, '• ').replace(/\\([-_*#.()!])/g, '$1').replace(/^#{1,6}\s*/gm, '').replace(/\n{3,}/g, '\n\n');
 
+/* Partie « profil recherché » (même détection que le robot) */
+const PDEB = new RegExp(String.raw`requirement|qualification|requisit|anforderung|pr[ée]requis|\bprofil|\bperfil|\bskills?\b|compétences|competenc|conocimientos|\bexperiences?\b|\bexperiencia|\beducation\b|formation requise|what you('ll| will)? (bring|need|have)|you (bring|have|should have|will need)|must[- ]haves?|nice to have|bonus points|looking for|ideal candidate|who you are|about you|good fit|you might thrive|strong candidate|we expect|expertise|essential criteria|ce que nous recherchons|vous [êe]tes|vous avez|qui (êtes|es)[- ]vous|buscamos|buscando|requerimos|qui[eé]n eres|tu perfil|das bringst du|was du mitbringst|was sie mitbringen|求める|応募資格|必須|歓迎|yêu cầu|자격|우대`, 'i'), PFIN = new RegExp(String.raw`benefit|we offer|our offer|what we offer|offrons|offrir|avantages|ofrecemos|ofrecer|beneficios|wir bieten|unser angebot|perks|why (join|you'll love|work)|about (us|the company|the team)|who we are|qui sommes|qui[eé]nes somos|compensation|salary|salaire|rémunération|pay range|equal (employment )?opportunit|how to apply|apply|application|postula|fecha l[ií]mite|hiring process|recruitment process|processus de recrutement|location|localisation|ubicaci|responsibilit|what you('ll| will)? do|\bthe role\b|about the role|missions?\b|vos missions|tes missions|tâches|responsabilidades|funciones|lo que har[aá]s|qu[eé] har[aá]s|tu d[ií]a a d[ií]a|day to day|in this role|your role|your mission|ce que (tu feras|vous ferez)|desafíos|aufgaben|deine aufgaben|福利|待遇|給与|勤務|休日|休暇|職場|アクセス|選考|仕事内容|業務内容|mô tả|quyền lợi|quieres desarrollar`, 'i');
+const ptitre = l => { if (/^\s*([*\-•·]\s|\d+[.)]\s)/.test(l)) return null; const t = l.replace(/’/g, "'").toLowerCase().replace(/[*#_:>\\\-–•|¿?¡!()\[\]]+/g, ' ').replace(/\s+/g, ' ').trim(); return t && t.length <= 70 && t.split(' ').length <= 9 ? t : null; };
+const profilDe = d => { const L = String(d || '').split('\n'), T = []; let deb = -1; for (let i = 0; i < L.length; i++) { const t = ptitre(L[i]); if (t == null) continue; if (deb < 0) { if (PDEB.test(t) && !PFIN.test(t)) deb = i; } else if (PFIN.test(t) && !PDEB.test(t)) { T.push(L.slice(deb, i).join('\n').trim()); deb = -1; } } if (deb >= 0) T.push(L.slice(deb).join('\n').trim()); const ok = T.filter(x => x.length > 80); return ok.length ? ok[ok.length - 1] : ''; };
+const descHTML = c => { const d = S.desc[c.id]; if (d == null) return `<div class="full"><h3>Offre complète</h3><div class="desc">Chargement…</div></div>`; const p = profilDe(d), reste = p ? d.replace(p, '').trim() : d; return (p ? `<div class="need"><h3>Profil recherché : ce qu'il faut savoir faire et être</h3><div class="desc">${md(p)}</div></div>` : '') + `<div class="full"><h3>${p ? 'Le reste de l\'offre' : 'Offre complète'}</h3><div class="desc">${md(reste) || (p ? '—' : 'Pas de description fournie par le site : ouvre l\'offre pour la lire.')}</div></div>`; };
+
 /* ---------- rendu carte ---------- */
 const ago = d => { if (!d) return ''; const t = Date.parse(d); if (isNaN(t)) return ''; const h = Math.round((Date.now() - t) / 36e5); return h < 1 ? "à l'instant" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`; };
 const CTR = { stage: 'Stage', vie: 'VIE', cdi: 'CDI / emploi', alternance: 'Alternance' };
@@ -313,7 +321,7 @@ const cardHTML = c => {
   ${c.exp_texte ? `<p class="expt">« ${esc(c.exp_texte)} »</p>` : ''}
   <p class="ex">${esc((c.extrait || '').replace(/[*#\\]/g, '').slice(0, 260))}${(c.extrait || '').length > 259 ? '…' : ''}</p>
   <div class="gos">${url ? `<a class="go" href="${esc(url)}" data-ext><svg class="ico"><use href="#i-ext"/></svg>Voir l'offre</a>` : ''}<button class="go alt" data-tr="${esc(c.id)}"><svg class="ico"><use href="#i-tr"/></svg>Traduire</button></div>
-  <div class="full"><h3>Offre complète</h3><div class="desc" data-d="${esc(c.id)}">${S.desc[c.id] != null ? (md(S.desc[c.id]) || 'Pas de description fournie par le site : ouvre l\'offre pour la lire.') : 'Chargement…'}</div></div></div>
+  <div class="dz" data-d="${esc(c.id)}">${descHTML(c)}</div></div>
   <div class="hint">Fais défiler pour lire l'offre complète</div><div class="stamp y">POSTULER</div><div class="stamp n">NON</div>`;
 };
 const renderDeck = () => {
@@ -327,7 +335,7 @@ const renderDeck = () => {
   loadShard(shard(top.id)).then(() => fillDesc(el, top));
   const sc = el.querySelector('.scr'); sc.addEventListener('scroll', () => { el.querySelector('.hint').style.opacity = sc.scrollTop > 40 ? 0 : 1; }, { passive: true });
 };
-const fillDesc = (el, c) => { const d = el && el.querySelector('.desc'); if (d && S.deck[0] === c) d.innerHTML = md(S.desc[c.id] || '') || 'Pas de description fournie par le site : ouvre l\'offre pour la lire.'; };
+const fillDesc = (el, c) => { const d = el && el.querySelector('.dz'); if (d && S.deck[0] === c) d.innerHTML = descHTML(c); };
 
 /* ---------- swipe au doigt ---------- */
 const bindDrag = el => {
@@ -419,7 +427,7 @@ const flush = async () => {
 const op = o => { S.ops.push(o); saveQ(); schedule(1500); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else refresh(); });
 addEventListener('online', () => flush());
-const offerSnap = c => ({ description: String(S.desc[c.id] || c.extrait || '').slice(0, 3000), date: c.date || c.vu_le || '', id: c.id, titre: c.titre, entreprise: c.entreprise, lieu: c.lieu, pays: c.pays, contrat: c.contrat, url: c.url, url_annonce: c.url_annonce, sources: c.sources, salaire: c.salaire || '', duree_mois: c.duree_mois || null, exp_ans: c.exp_ans ?? null });
+const offerSnap = c => ({ description: String(S.desc[c.id] || c.extrait || '').slice(0, 4000), date: c.date || c.vu_le || '', id: c.id, titre: c.titre, entreprise: c.entreprise, lieu: c.lieu, pays: c.pays, contrat: c.contrat, url: c.url, url_annonce: c.url_annonce, sources: c.sources, salaire: c.salaire || '', duree_mois: c.duree_mois || null, exp_ans: c.exp_ans ?? null });
 const addToFile = (c, a) => { const v = { statut: 'a_preparer', priorite: a === 'st' ? 'immediate' : 'soir', offre: offerSnap(c), ajoute: new Date().toISOString() }; S.file = [...S.file.filter(x => x.id !== c.id), { id: c.id, ...v }]; op({ f: 'file', op: 'set', id: c.id, v }); renderPanels(); };
 const removeFromFile = id => { S.file = S.file.filter(x => x.id !== id); op({ f: 'file', op: 'rm', id }); renderPanels(); };
 const RELAY = 'https://claude.ai/artifact/6dLqhrKbBeva9odcByu41X';
@@ -524,7 +532,7 @@ $('#shNi').onclick = e => { if (e.target.id === 'shNi') $('#shNi').classList.rem
 /* ---------- liens externes, traduction, réglages ---------- */
 const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 const openExt = u => { if (!/^https:\/\//.test(u)) return; if (standalone()) location.href = u; else window.open(u, '_blank', 'noopener'); };
-const translate = id => { const c = S.byId[id]; if (!c) return; const t = (S.desc[id] || c.extrait || c.titre).replace(/[*#\\]/g, '').replace(/\n{2,}/g, '\n').slice(0, 1800); openExt('https://translate.google.com/m?sl=auto&tl=fr&hl=fr&q=' + encodeURIComponent(t)); };
+const translate = id => { const c = S.byId[id]; if (!c) return; const d0 = S.desc[id] || c.extrait || c.titre, p0 = profilDe(d0); const t = (p0 ? p0 + '\n\n' + d0.replace(p0, '') : d0).replace(/[*#\\]/g, '').replace(/\n{2,}/g, '\n').slice(0, 1800); openExt('https://translate.google.com/m?sl=auto&tl=fr&hl=fr&q=' + encodeURIComponent(t)); };
 document.addEventListener('click', e => { const a = e.target.closest('a[data-ext]'); if (a) { e.preventDefault(); openExt(a.getAttribute('href')); return; } const t = e.target.closest('[data-tr]'); if (t) translate(t.dataset.tr); }, true);
 const openSetup = () => { $('#sTok').value = TOKEN; $('#sErr').textContent = ''; $('#shSetup').classList.add('on'); };
 $('#fGh').onclick = () => { $('#shFilter').classList.remove('on'); openSetup(); };

@@ -311,7 +311,9 @@ def source_vie(cfg: dict, rapport: dict) -> list[dict]:
         skip += len(items)
         for j in items:
             titre = texte(j.get("missionTitle"))
-            desc = "\n\n".join(x for x in (texte(j.get("missionDescription")), texte(j.get("missionProfile")),
+            profil = texte(j.get("missionProfile"))
+            desc = "\n\n".join(x for x in (texte(j.get("missionDescription")),
+                                            "**Profil recherché**\n\n" + profil if profil else "",
                                             texte(j.get("organizationPresentation"))) if x)
             if not any(m in f" {titre} {desc} ".lower() for m in mots):
                 continue
@@ -344,6 +346,44 @@ RE_EXP = [
     re.compile(r"(\d{1,2})\s*(?:\+|(?:-|a)\s*\d{1,2})?\s*años?\s*(?:de\s*)?experiencia", re.I),
     re.compile(r"experiencia\s*(?:m[ií]nima\s*)?(?:de|of)\s*(\d{1,2})\s*años", re.I),
 ]
+
+
+# --- Partie « profil recherché » : toujours gardée quand une description est coupée ---
+# Titres qui ouvrent la partie « profil recherché » / « ce qu'il faut savoir faire »
+DEBUT = re.compile(r"requirement|qualification|requisit|anforderung|pr[ée]requis|\bprofil|\bperfil|\bskills?\b|compétences|competenc|conocimientos|\bexperiences?\b|\bexperiencia|\beducation\b|formation requise|what you('ll| will)? (bring|need|have)|you (bring|have|should have|will need)|must[- ]haves?|nice to have|bonus points|looking for|ideal candidate|who you are|about you|good fit|you might thrive|strong candidate|we expect|expertise|essential criteria|ce que nous recherchons|vous [êe]tes|vous avez|qui (êtes|es)[- ]vous|buscamos|buscando|requerimos|qui[eé]n eres|tu perfil|das bringst du|was du mitbringst|was sie mitbringen|求める|応募資格|必須|歓迎|yêu cầu|자격|우대")
+# Titres qui la ferment
+FIN = re.compile(r"benefit|we offer|our offer|what we offer|offrons|offrir|avantages|ofrecemos|ofrecer|beneficios|wir bieten|unser angebot|perks|why (join|you'll love|work)|about (us|the company|the team)|who we are|qui sommes|qui[eé]nes somos|compensation|salary|salaire|rémunération|pay range|equal (employment )?opportunit|how to apply|apply|application|postula|fecha l[ií]mite|hiring process|recruitment process|processus de recrutement|location|localisation|ubicaci|responsibilit|what you('ll| will)? do|\bthe role\b|about the role|missions?\b|vos missions|tes missions|tâches|responsabilidades|funciones|lo que har[aá]s|qu[eé] har[aá]s|tu d[ií]a a d[ií]a|day to day|in this role|your role|your mission|ce que (tu feras|vous ferez)|desafíos|aufgaben|deine aufgaben|福利|待遇|給与|勤務|休日|休暇|職場|アクセス|選考|仕事内容|業務内容|mô tả|quyền lợi|quieres desarrollar")
+def titre(l):
+    if re.match(r"^\s*([*\-•·]\s|\d+[.)]\s)", l):
+        return None
+    t = l.replace("’", "'").lower()
+    t = re.sub(r"[*#_:>\\\-–•|¿?¡!()\[\]]+", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t if 0 < len(t) <= 70 and len(t.split()) <= 9 else None
+def section_profil(desc, maxi=2500):
+    """Dernière partie « profil recherché » de l'offre (du titre qui l'ouvre au titre suivant qui la ferme)."""
+    lignes = (desc or "").split("\n"); deb = None; trouvees = []
+    for i, l in enumerate(lignes):
+        t = titre(l)
+        if t is None: continue
+        if deb is None:
+            if DEBUT.search(t) and not FIN.search(t): deb = i
+        elif FIN.search(t) and not DEBUT.search(t):
+            trouvees.append("\n".join(lignes[deb:i]).strip()); deb = None
+    if deb is not None: trouvees.append("\n".join(lignes[deb:]).strip())
+    trouvees = [x for x in trouvees if len(x) > 80]
+    return trouvees[-1][:maxi] if trouvees else ""
+def couper(desc, maxi):
+    desc = desc or ""
+    if len(desc) <= maxi: return desc
+    p = section_profil(desc)
+    if p:
+        i = desc.find(p)
+        if 0 <= i and i + len(p) <= maxi: return desc[:maxi]
+        tete = max(0, maxi - len(p) - 5)
+        return (desc[:tete].rstrip() + "\n\n…\n\n" if tete > 200 else "") + p
+    t = int(maxi * 0.45)
+    return desc[:t].rstrip() + "\n\n…\n\n" + desc[-(maxi - t - 5):].lstrip()
 
 
 def experience(desc: str) -> tuple[int | None, str]:
@@ -467,7 +507,7 @@ def main() -> int:
                 any(p in f"{o['lieu']} {o['pays']}".lower() for p in exclus):
             ecartees += 1
             continue
-        o["description"] = o["description"][: reg["description_max"]]
+        o["description"] = couper(o["description"], reg["description_max"])
         o["contrat"] = o.pop("contrat_force", None) or contrat(o["titre"], o["description"], o["type"])
         o["id"] = ident(o["titre"], o["entreprise"], o["pays"])
         if o["id"] in existant:
@@ -476,7 +516,8 @@ def main() -> int:
                 ancien["garder"] = True
             sources = set(ancien.get("sources", [])) | {o["source"]}
             ancien["sources"] = sorted(sources)
-            if len(o["description"]) > len(ancien.get("description", "")):
+            if len(o["description"]) > len(ancien.get("description", "")) or \
+                    (section_profil(o["description"]) and not section_profil(ancien.get("description", ""))):
                 ancien["description"] = o["description"]
             if "linkedin" not in o["url"] and "indeed" not in o["url"]:
                 ancien["url"] = o["url"]  # préfère le lien direct entreprise
@@ -487,7 +528,7 @@ def main() -> int:
         nouvelles += 1
 
     for j in existant.values():
-        j["description"] = j.get("description", "")[: reg["description_max"]]
+        j["description"] = couper(j.get("description", ""), reg["description_max"])
         j["exp_ans"], j["exp_texte"] = experience(j["description"])
 
     limite = (MAINTENANT - timedelta(days=reg["jours_conserves"])).strftime("%Y-%m-%d")

@@ -8,7 +8,7 @@ reglages:
   resultats_linkedin: 15
   pause_linkedin_s: 8
   jours_conserves: 10       # durée de vie d'une offre dans le flux
-  description_max: 3000     # caractères gardés par offre
+  description_max: 4000     # caractères gardés par offre (la partie « profil recherché » est toujours gardée)
 
 # Requêtes combinées par domaine (syntaxe OR acceptée par Indeed et LinkedIn).
 domaines:

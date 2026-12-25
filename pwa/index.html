@@ -306,9 +306,10 @@ const renderTabs = () => {
 };
 
 /* ---------- descriptions (chargées en arrière-plan) ---------- */
-const shard = id => id[0];
-const loadShard = k => S.shards[k] || (S.shards[k] = fetch(`desc/${k}.json`).then(r => r.ok ? r.json() : {}).then(j => { Object.assign(S.desc, j); return j; }).catch(() => ({})));
-const prefetch = () => { const ks = []; for (const c of S.deck.slice(0, 40)) { const k = shard(c.id); if (!ks.includes(k)) ks.push(k); } ks.reduce((p, k) => p.then(() => loadShard(k)), Promise.resolve()).then(() => '0123456789abcdef'.split('').reduce((p, k) => p.then(() => loadShard(k)), Promise.resolve())); };
+const shard = id => id.slice(0, 2);
+const getShard = k => fetch(`desc/${k}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+const loadShard = k => S.shards[k] || (S.shards[k] = getShard(k).then(j => j || getShard(k[0])).then(j => { Object.assign(S.desc, j || {}); return j || {}; }));
+const prefetch = () => { const ks = []; for (const c of S.deck.slice(0, 15)) { const k = shard(c.id); if (!ks.includes(k)) ks.push(k); } ks.reduce((p, k) => p.then(() => loadShard(k)), Promise.resolve()); };
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*•]\s+/gm, '• ').replace(/\\([-_*#.()!])/g, '$1').replace(/^#{1,6}\s*/gm, '').replace(/\n{3,}/g, '\n\n');
 
 /* Partie « profil recherché » (même détection que le robot) */
@@ -343,7 +344,7 @@ const renderDeck = () => {
   deck.innerHTML = (next ? `<article class="card under">${cardHTML(next)}</article>` : '') + `<article class="card" id="top" data-id="${esc(top.id)}">${cardHTML(top)}</article>`;
   S.shownAt = Date.now();
   const el = $('#top'); bindDrag(el);
-  loadShard(shard(top.id)).then(() => fillDesc(el, top));
+  loadShard(shard(top.id)).then(() => fillDesc(el, top)); prefetch();
   const sc = el.querySelector('.scr'); sc.addEventListener('scroll', () => { el.querySelector('.hint').style.opacity = sc.scrollTop > 40 ? 0 : 1; }, { passive: true });
 };
 const fillDesc = (el, c) => { const d = el && el.querySelector('.dz'); if (d && S.deck[0] === c) d.innerHTML = descHTML(c); };

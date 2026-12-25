@@ -403,18 +403,25 @@ def experience(desc: str) -> tuple[int | None, str]:
 
 
 def rattraper_linkedin(offres: dict, rapport: dict, budget_s: float = 8 * 60) -> None:
-    """Va chercher la description des offres LinkedIn restées vides (page publique de l'offre)."""
+    """Va chercher la description complète des offres LinkedIn vides ou coupées (page publique de l'offre).
+    D'abord les vides, puis les coupées par les anciennes versions du robot (3000/4000 caractères), les plus récentes d'abord."""
     try:
         from bs4 import BeautifulSoup
     except ImportError:
         return
     fin = time.time() + min(budget_s, max(0, temps_restant() - 30))
     faites = 0
-    for o in offres.values():
+    def a_faire(o):
+        n = len(o.get("description", ""))
+        return "linkedin" in o.get("sources", []) and o.get("desc_essais", 0) < 3 and not o.get("complete") and \
+            (n <= 80 or 2900 <= n <= 4010)
+    liste = sorted((o for o in offres.values() if a_faire(o)),
+                   key=lambda o: (len(o.get("description", "")) > 80, o.get("vu_le", "")), reverse=False)
+    liste = [o for o in liste if len(o.get("description", "")) <= 80] + \
+            sorted((o for o in liste if len(o.get("description", "")) > 80), key=lambda o: o.get("vu_le", ""), reverse=True)
+    for o in liste:
         if time.time() > fin:
             break
-        if "linkedin" not in o.get("sources", []) or len(o.get("description", "")) > 80 or o.get("desc_essais", 0) >= 3:
-            continue
         m = re.search(r"/jobs/view/(?:[^/?]*-)?(\d{6,})", o.get("url_annonce", "") or o.get("url", ""))
         if not m:
             continue
@@ -431,7 +438,10 @@ def rattraper_linkedin(offres: dict, rapport: dict, budget_s: float = 8 * 60) ->
             if bloc:
                 for br in bloc.find_all(["br", "li", "p"]):
                     br.insert_before("\n")
-                o["description"] = re.sub(r"\n{3,}", "\n\n", bloc.get_text()).strip()
+                texte_complet = re.sub(r"\n{3,}", "\n\n", bloc.get_text()).strip()
+                if len(texte_complet) >= len(o.get("description", "")):
+                    o["description"] = texte_complet
+                o["complete"] = True
                 faites += 1
             for crit in soup.select(".description__job-criteria-item"):
                 h = crit.select_one(".description__job-criteria-subheader")
@@ -541,7 +551,7 @@ def main() -> int:
         f.write("\n]\n")
 
     # Fichiers pour l'app : cartes légères (chargées d'abord) + descriptions en 16 morceaux
-    # (chargées en arrière-plan, morceau = 1er caractère de l'id).
+    # (256 petits morceaux chargés à la demande, morceau = 2 premiers caractères de l'id).
     publie = DATA / "app"
     (publie / "desc").mkdir(parents=True, exist_ok=True)
     with (publie / "cards.json").open("w", encoding="utf-8") as f:
@@ -550,9 +560,12 @@ def main() -> int:
                                       {"extrait": j.get("description", "")[:280]}, ensure_ascii=False)
                            for j in garde))
         f.write("\n]\n")
-    morceaux: dict[str, dict] = {c: {} for c in "0123456789abcdef"}
+    for vieux in (publie / "desc").glob("*.json"):
+        vieux.unlink()
+    hexa = "0123456789abcdef"
+    morceaux: dict[str, dict] = {a + b: {} for a in hexa for b in hexa}
     for j in garde:
-        morceaux[j["id"][0]][j["id"]] = j.get("description", "")
+        morceaux[j["id"][:2]][j["id"]] = j.get("description", "")
     for c, contenu in morceaux.items():
         (publie / "desc" / f"{c}.json").write_text(json.dumps(contenu, ensure_ascii=False), encoding="utf-8")
 

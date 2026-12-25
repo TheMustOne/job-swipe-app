@@ -61,11 +61,18 @@ a{color:var(--acc)}
 .main{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden}
 .side{display:none}
 @media(max-width:430px){.tabs button{padding:7px 8px;font-size:14px}.tabs .n{font-size:10px}}
-@media(min-width:960px){.main{grid-template-columns:minmax(0,1fr) 420px;gap:20px;padding:0 16px 16px}.side{display:flex;flex-direction:column;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px}.nav{display:none!important}.view-file,.view-q{display:none!important}}
+.desk{display:none}
+@media(min-width:960px){.main{padding:0 16px 16px}.nav{display:none!important}.view-file,.view-q{display:none!important}
+.desk{display:flex;gap:4px;margin-right:8px}.desk button{padding:8px 14px;border-radius:999px;font-weight:600;color:var(--mute)}.desk button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+body:not([data-desk=feed]) .feed,body:not([data-desk=feed]) #tabs,body:not([data-desk=feed]) #bFilter,body:not([data-desk=feed]) #bUndo{display:none!important}
+body:not([data-desk=feed]) .side{display:flex;flex-direction:column;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;width:100%;max-width:1080px;justify-self:center}
+body:not([data-desk=feed]) .top{justify-content:center}
+.side .rd{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}.side .rd>.acts,.side .rd>p,.side .rd>.prob{grid-column:1/-1}}
 </style>
 <div class="app" id="app">
   <header class="top">
     <button class="ib" id="bFilter" aria-label="Filtres"><svg class="ico"><use href="#i-filter"/></svg></button>
+    <nav class="desk" id="desk" aria-label="Partie du site"><button data-desk="file" aria-pressed="true">Ma file</button><button data-desk="feed" aria-pressed="false">Offres</button></nav>
     <nav class="tabs" id="tabs" aria-label="Sections"></nav>
     <button class="ib" id="bUndo" aria-label="Annuler le dernier swipe"><svg class="ico"><use href="#i-undo"/></svg></button>
   </header>
@@ -141,6 +148,10 @@ a{color:var(--acc)}
 .st-envoi{background:var(--accbg);color:var(--acc)}.st-a_confirmer{background:var(--starbg);color:var(--star)}.ck{width:20px;height:20px;accent-color:var(--ok);flex:none;margin-top:2px}.sendbar{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}.sendbar .btn{flex:1;justify-content:center}.st-a_preparer{background:var(--soft);color:var(--mute)}.st-preparation{background:var(--accbg);color:var(--acc)}.st-question{background:var(--starbg);color:var(--star)}.st-prete{background:var(--okbg);color:var(--ok)}.st-envoyee{background:var(--accbg);color:var(--acc)}.st-erreur{background:var(--nobg);color:var(--no)}
 .rd{padding:10px 0 2px;display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
 .rd p{width:100%;margin:0;color:var(--mute)}
+.sum{width:100%;font-size:14px;line-height:1.5}.sum h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 4px;font-weight:600}.sum ul{margin:0;padding-left:18px}.sum li{margin:2px 0}.sum p{color:var(--ink)}
+.sum.ok li::marker{content:'✓  ';color:var(--ok)}.sum.ko li::marker{content:'⚠  '}
+.acts{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.prob{width:100%;border-radius:12px;background:var(--starbg);padding:12px 14px;font-size:14px;line-height:1.5}.prob h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 4px;font-weight:600;color:var(--star)}.prob p{color:var(--ink);margin:0 0 8px}
 .qa{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
 .qa b{display:block;font-weight:600;margin-bottom:2px}.qa small{color:var(--mute)}
 .qa textarea{width:100%;margin-top:8px;min-height:70px;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
@@ -443,18 +454,40 @@ const dlRepo = async (path, name) => {
 const command = (name, msg) => { op({ f: 'commandes', op: 'set', id: name, v: { demande: new Date().toISOString() } }); toast(msg); };
 
 /* ---------- Ma file ---------- */
-const STAT = { envoi: 'Envoi en cours', a_confirmer: 'À confirmer', a_preparer: 'À préparer', preparation: 'En préparation', question: 'Question', prete: 'Prête', envoyee: 'Envoyée', erreur: 'Problème' };
-const FF = [['tout', 'Tout'], ['a_preparer', 'À préparer'], ['prete', 'Prêtes'], ['a_confirmer', 'À confirmer'], ['question', 'Questions'], ['envoyee', 'Envoyées']];
+const STAT = { probleme: 'Problème', envoi: 'Envoi en cours', a_confirmer: 'À confirmer', a_preparer: 'À préparer', preparation: 'En préparation', question: 'Question', prete: 'Prête', envoyee: 'Envoyée', erreur: 'Problème' };
+const FF = [['tout', 'Tout'], ['a_preparer', 'À préparer'], ['prete', 'Prêtes'], ['a_confirmer', 'À confirmer'], ['probleme', 'Problèmes'], ['envoyee', 'Envoyées']];
+const LI = a => (Array.isArray(a) ? a : a ? [a] : []).map(t => `<li>${esc(t)}</li>`).join('');
+const probleme = x => x.statut === 'question' || x.statut === 'erreur' || !!(x.probleme && x.statut !== 'envoyee' && x.statut !== 'prete');
+const detailHTML = x => {
+  const r = x.resume || {}, pb = x.probleme || {}, d = [];
+  if (probleme(x)) d.push(`<div class="prob"><h4>Le problème</h4><p>${esc(pb.explication || x.note || 'Pas d\'explication enregistrée.')}</p>${pb.solution ? `<h4>Comment le régler</h4><p>${esc(pb.solution)}</p>` : ''}<h4>Avec Claude</h4><p style="margin:0">Écris-moi dans le projet « Postuler CV LM » en citant ${esc((x.offre || {}).entreprise || 'cette offre')} : on le règle ensemble, puis clique sur « Réessayer ».</p></div>`);
+  if (r.offre) d.push(`<div class="sum"><h4>L'offre</h4><p>${esc(r.offre)}</p></div>`);
+  if (r.lettre) d.push(`<div class="sum"><h4>Lettre</h4><p>${esc(r.lettre)}</p></div>`);
+  if (r.colle && r.colle.length) d.push(`<div class="sum ok"><h4>Ce qui colle</h4><ul>${LI(r.colle)}</ul></div>`);
+  if (r.coince && r.coince.length) d.push(`<div class="sum ko"><h4>Ce qui coince</h4><ul>${LI(r.coince)}</ul></div>`);
+  if (r.cv && r.cv.length) d.push(`<div class="sum"><h4>CV : ce qui change</h4><ul>${LI(r.cv)}</ul></div>`);
+  if (!d.length && x.note) d.push(`<p>${esc(x.note)}</p>`); else if (x.note && !probleme(x) && !r.offre) d.push(`<p>${esc(x.note)}</p>`);
+  const dt = x.envoyee_le ? `Envoyée le ${new Date(x.envoyee_le).toLocaleString('fr-FR')}` : x.prepare_le ? `Préparée le ${new Date(x.prepare_le).toLocaleString('fr-FR')}` : '';
+  if (dt) d.push(`<p>${esc(dt)}</p>`);
+  return d.join('');
+};
+const retry = id => {
+  const x = S.file.find(y => y.id === id); if (!x) return;
+  const envoi = (x.probleme && x.probleme.etape === 'envoi') || (!!x.cv_path && !(x.probleme && x.probleme.etape === 'preparation'));
+  const v = { statut: envoi ? 'prete' : 'a_preparer', probleme: null, note: '' };
+  Object.assign(x, v); op({ f: 'file', op: 'merge', id, v }); renderPanels();
+  if (envoi) sendIds([id]); else { command('traiter', 'Relance de la préparation…'); openExt(RELAY); }
+};
 const fileHTML = () => {
   const L = S.file, n = k => L.filter(x => x.statut === k).length;
-  const rows = L.filter(x => S.fileFilter === 'tout' || x.statut === S.fileFilter).sort((a, b) => ((b.statut === 'prete') - (a.statut === 'prete')) || (b.ajoute || '').localeCompare(a.ajoute || ''));
+  const rows = L.filter(x => S.fileFilter === 'tout' || (S.fileFilter === 'probleme' ? probleme(x) : x.statut === S.fileFilter)).sort((a, b) => ((b.statut === 'prete') - (a.statut === 'prete')) || (b.ajoute || '').localeCompare(a.ajoute || ''));
   const nsel = [...S.sel].filter(id => L.some(x => x.id === id && x.statut === 'prete')).length;
   return `<div class="panel"><div class="ph"><h2>Ma file</h2><button class="btn" data-cmd="traiter"><svg class="ico"><use href="#i-play"/></svg>Traiter maintenant</button></div>
-  <div class="stats"><div class="stat"><small>À préparer</small><b>${n('a_preparer') + n('preparation')}</b></div><div class="stat"><small>Prêtes</small><b>${n('prete')}</b></div><div class="stat"><small>Questions</small><b>${S.q.filter(x => !x.reponse).length}</b></div><div class="stat"><small>Envoyées</small><b>${n('envoyee')}</b></div></div>
+  <div class="stats"><div class="stat"><small>À préparer</small><b>${n('a_preparer') + n('preparation')}</b></div><div class="stat"><small>Prêtes</small><b>${n('prete')}</b></div><div class="stat"><small>Problèmes</small><b>${L.filter(probleme).length}</b></div><div class="stat"><small>Envoyées</small><b>${n('envoyee')}</b></div></div>
   <div class="flt">${FF.map(([k, l]) => `<button data-ff="${k}" aria-pressed="${S.fileFilter === k}">${l}</button>`).join('')}</div>
   <div class="list">${rows.length ? rows.map(x => { const o = x.offre || {}, op = S.open === x.id, u = safeUrl(o.url) || safeUrl(o.url_annonce), cv = safeUrl(x.cv_url), lm = safeUrl(x.lm_url), pr = x.statut === 'prete';
     return `<div class="row"><div style="display:flex;gap:10px;align-items:flex-start">${pr ? `<input type="checkbox" class="ck" data-sel="${esc(x.id)}" ${S.sel.has(x.id) ? 'checked' : ''} aria-label="Sélectionner ${esc(o.entreprise || '')}">` : ''}<button class="rh" data-open="${esc(x.id)}" aria-expanded="${op}"><span class="rt"><b>${esc(o.entreprise || '')}${o.lieu ? ' · ' + esc(o.lieu) : ''}</b><span>${esc(o.titre || '')} · ${esc(CTR[o.contrat] || '')}${x.priorite === 'immediate' ? ' · coup de cœur' : ''}${x.langue ? ' · ' + esc(String(x.langue).toUpperCase()) : ''}</span></span><span class="pill st-${esc(x.statut)}">${esc(STAT[x.statut] || x.statut)}</span></button></div>
-    ${op ? `<div class="rd">${x.note ? `<p>${esc(x.note)}</p>` : ''}${x.envoyee_le ? `<p>Envoyée le ${esc(new Date(x.envoyee_le).toLocaleString('fr-FR'))}</p>` : ''}${x.prepare_le && !x.envoyee_le ? `<p>Préparée le ${esc(new Date(x.prepare_le).toLocaleString('fr-FR'))}</p>` : ''}${x.cv_path ? `<button class="btn" data-dl="${esc(x.cv_path)}" data-nm="${esc('CV ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>CV</button>` : cv ? `<a class="btn" href="${esc(cv)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>CV</a>` : ''}${x.lm_path ? `<button class="btn" data-dl="${esc(x.lm_path)}" data-nm="${esc('Lettre ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>Lettre</button>` : lm ? `<a class="btn" href="${esc(lm)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>Lettre</a>` : ''}${x.offre_path ? `<button class="btn" data-dl="${esc(x.offre_path)}" data-nm="${esc('Offre ' + (o.entreprise || '') + '.md')}"><svg class="ico"><use href="#i-dl"/></svg>Offre complète</button>` : ''}${u ? `<a class="btn" href="${esc(u)}" data-ext><svg class="ico"><use href="#i-ext"/></svg>Voir l'offre</a>` : ''}${pr ? `<button class="btn pri" data-send="${esc(x.id)}"><svg class="ico"><use href="#i-send"/></svg>Envoyer celle-ci</button>` : ''}${x.statut === 'a_preparer' || pr ? `<button class="btn" data-rm="${esc(x.id)}">Retirer de la file</button>` : ''}</div>` : ''}</div>`; }).join('') : `<div class="mute">${L.length ? 'Rien dans cette catégorie.' : 'Swipe une offre à droite pour la mettre dans ta file.'}</div>`}</div>
+    ${op ? `<div class="rd">${detailHTML(x)}<div class="acts">${x.cv_path ? `<button class="btn" data-dl="${esc(x.cv_path)}" data-nm="${esc('CV ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>CV</button>` : cv ? `<a class="btn" href="${esc(cv)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>CV</a>` : ''}${x.lm_path ? `<button class="btn" data-dl="${esc(x.lm_path)}" data-nm="${esc('Lettre ' + (o.entreprise || '') + '.pdf')}"><svg class="ico"><use href="#i-dl"/></svg>Lettre</button>` : lm ? `<a class="btn" href="${esc(lm)}" data-ext><svg class="ico"><use href="#i-dl"/></svg>Lettre</a>` : ''}${x.offre_path ? `<button class="btn" data-dl="${esc(x.offre_path)}" data-nm="${esc('Offre ' + (o.entreprise || '') + '.md')}"><svg class="ico"><use href="#i-dl"/></svg>Offre complète</button>` : ''}${u ? `<a class="btn" href="${esc(u)}" data-ext><svg class="ico"><use href="#i-ext"/></svg>Voir l'offre</a>` : ''}${pr ? `<button class="btn pri" data-send="${esc(x.id)}"><svg class="ico"><use href="#i-send"/></svg>Envoyer celle-ci</button>` : ''}${x.statut === 'a_preparer' || pr ? `<button class="btn" data-rm="${esc(x.id)}">Retirer de la file</button>` : ''}${probleme(x) ? `<button class="btn pri" data-retry="${esc(x.id)}">Réessayer</button>` : ''}</div></div>` : ''}</div>`; }).join('') : `<div class="mute">${L.length ? 'Rien dans cette catégorie.' : 'Swipe une offre à droite pour la mettre dans ta file.'}</div>`}</div>
   ${n('prete') ? `<div class="sendbar">${nsel ? `<button class="btn pri" data-sendsel><svg class="ico"><use href="#i-send"/></svg>Envoyer la sélection (${nsel})</button>` : ''}<button class="btn${nsel ? '' : ' pri'}" data-sendall><svg class="ico"><use href="#i-send"/></svg>Envoyer toutes les prêtes (${n('prete')})</button></div>` : ''}</div>`;
 };
 const sendIds = async ids => {
@@ -491,6 +524,9 @@ $('#aNi').onclick = () => { if (S.deck[0]) $('#shNi').classList.add('on'); };
 $('#niOpts').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $('#shNi').classList.remove('on'); act('ni', b.dataset.r); };
 $('#niCancel').onclick = () => $('#shNi').classList.remove('on');
 $('#bUndo').onclick = undo;
+const setDesk = v => { document.body.dataset.desk = v; LS.set('js-desk', v); $('#desk').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.desk === v)); };
+$('#desk').onclick = e => { const b = e.target.closest('[data-desk]'); if (b) setDesk(b.dataset.desk); };
+setDesk(LS.get('js-desk', 'file'));
 $('#tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.tab = b.dataset.t; buildDeck(); };
 $('#nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; document.body.dataset.view = b.dataset.v; $('#nav').querySelectorAll('button').forEach(x => x.setAttribute('aria-current', x === b)); };
 document.addEventListener('keydown', e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowRight') act('ok'); else if (e.key === 'ArrowLeft') act('no'); else if (e.key === 'ArrowUp') act('st'); else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) undo(); });
@@ -502,6 +538,7 @@ const onPanel = e => {
   const rm = t.closest('[data-rm]'); if (rm) { removeFromFile(rm.dataset.rm); return; }
   const dl = t.closest('[data-dl]'); if (dl) { dlRepo(dl.dataset.dl, dl.dataset.nm); return; }
   const sl = t.closest('[data-sel]'); if (sl) { sl.checked ? S.sel.add(sl.dataset.sel) : S.sel.delete(sl.dataset.sel); renderPanels(); return; }
+  const rt = t.closest('[data-retry]'); if (rt) { retry(rt.dataset.retry); return; }
   const sd1 = t.closest('[data-send]'); if (sd1) { sendIds([sd1.dataset.send]); return; }
   if (t.closest('[data-sendsel]')) { sendIds([...S.sel].filter(id => S.file.some(x => x.id === id && x.statut === 'prete'))); return; }
   if (t.closest('[data-sendall]')) { sendIds(S.file.filter(x => x.statut === 'prete').map(x => x.id)); return; }
@@ -560,7 +597,7 @@ const refresh = async () => {
   try {
     const [f, q] = await Promise.all([getJ('etat/file.json'), getJ('etat/questions.json')]);
     const loc = S.ops.filter(o => o.f === 'file');
-    const fd = { ...(f.data || {}) }; for (const o of loc) { if (o.op === 'rm') delete fd[o.id]; else fd[o.id] = o.v; }
+    const fd = { ...(f.data || {}) }; for (const o of loc) { if (o.op === 'rm') delete fd[o.id]; else if (o.op === 'merge') fd[o.id] = { ...(fd[o.id] || {}), ...o.v }; else fd[o.id] = o.v; }
     S.file = Object.entries(fd).map(([id, v]) => ({ id, ...v })); S.q = Object.entries(q.data || {}).map(([id, v]) => ({ id, ...v }));
     LS.set('js-cache-fq', { file: S.file, q: S.q }); renderPanels();
   } catch (e) {}

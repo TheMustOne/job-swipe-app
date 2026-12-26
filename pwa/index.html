@@ -443,6 +443,7 @@ const offerSnap = c => ({ description: String(S.desc[c.id] || c.extrait || '').s
 const addToFile = (c, a) => { const v = { statut: 'a_preparer', priorite: a === 'st' ? 'immediate' : 'soir', offre: offerSnap(c), ajoute: new Date().toISOString() }; S.file = [...S.file.filter(x => x.id !== c.id), { id: c.id, ...v }]; op({ f: 'file', op: 'set', id: c.id, v }); renderPanels(); };
 const removeFromFile = id => { S.file = S.file.filter(x => x.id !== id); op({ f: 'file', op: 'rm', id }); renderPanels(); };
 const RELAY = 'https://claude.ai/artifact/6dLqhrKbBeva9odcByu41X';
+const TACHE_ENVOI = 'https://claude.ai/scheduled-task/trig_01B4wqaYu7aKZwMoA9UTVijF';
 const dlRepo = async (path, name) => {
   if (!TOKEN) return toast('Connecte ta clé GitHub dans les réglages');
   toast('Téléchargement…');
@@ -499,7 +500,7 @@ const sendIds = async ids => {
   for (let i = 0; i < 40 && S.flushing; i++) await new Promise(r => setTimeout(r, 250));
   await flush();
   if (S.ops.some(o => o.f === 'commandes')) return toast('GitHub injoignable : réessaie dans un instant');
-  S.sel.clear(); renderPanels(); openExt(RELAY + '#envoyer');
+  S.sel.clear(); renderPanels(); toast('Demande enregistrée : clique sur « Exécuter maintenant »'); openExt(TACHE_ENVOI);
 };
 const qHTML = () => {
   const open = S.q.filter(x => !x.reponse), done = S.q.filter(x => x.reponse);

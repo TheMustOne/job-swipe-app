@@ -1,0 +1,47 @@
+{
+  "date": "2027-01-02T10:05:31+00:00",
+  "par_source": {
+    "businessfrance": 199,
+    "carrieres:Anthropic": 256,
+    "carrieres:OpenAI": 271,
+    "carrieres:Cohere": 37,
+    "carrieres:Perplexity": 37,
+    "carrieres:ElevenLabs": 6,
+    "carrieres:Scale AI": 45,
+    "carrieres:Helsing": 30,
+    "carrieres:Synthesia": 1,
+    "carrieres:Photoroom": 1,
+    "carrieres:Runway": 0,
+    "carrieres:Databricks": 126,
+    "carrieres:Datadog": 46,
+    "carrieres:Dataiku": 7,
+    "carrieres:Stripe": 104,
+    "carrieres:Cloudflare": 71,
+    "carrieres:Airbnb": 38,
+    "indeed": 668,
+    "linkedin": 507
+  },
+  "erreurs": [
+    "linkedin rattrapage : limité (429), suite demain",
+    "business france: HTTPError: 401 Client Error: Unauthorized for url: https://api-mon-vie-via.businessfrance.fr/api/Offers/search",
+    "temps écoulé : recherches restantes reportées"
+  ],
+  "linkedin_descriptions_rattrapees": 0,
+  "vie_statuts": [
+    401,
+    401
+  ],
+  "vie_total_site": null,
+  "vie_maj": "2026-12-30T09:13:06.913Z",
+  "brutes": 2450,
+  "nouvelles": 247,
+  "ecartees": 718,
+  "total_flux": 8201,
+  "par_contrat": {
+    "stage": 49,
+    "vie": 0,
+    "cdi": 198,
+    "alternance": 0
+  },
+  "duree_min": 37.4
+}
